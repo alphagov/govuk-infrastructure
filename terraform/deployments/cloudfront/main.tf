@@ -359,7 +359,7 @@ resource "aws_iam_role_policy_attachment" "basic_lambda_attach" {
 
 data "archive_file" "url_rewrite" {
   type        = "zip"
-  source_file = "${path.module}/index.js"
+  source_file = "${path.module}/index.mjs"
   output_path = "${path.module}/CloudfrontUrlRewrite.zip"
 }
 
@@ -370,7 +370,7 @@ resource "aws_lambda_function" "url_rewrite" {
   function_name = "url_rewrite"
   role          = aws_iam_role.basic_lambda_role.arn
   handler       = "index.handler"
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs26.x"
   provider      = aws.global
   publish       = true
 }
