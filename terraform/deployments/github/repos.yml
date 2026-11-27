@@ -357,12 +357,20 @@ repos:
   govuk-chat-monitoring:
     visibility: private
 
+  # push_allowances here uses GitHub node IDs instead of names. This is because
+  # we're mixing teams and users, and the API only supports doing this if we
+  # provide node IDs instead of the names of the entities we want
+  # https://github.com/integrations/terraform-provider-github/blob/091a326c9ce492fc5d4586739ef3981aabdc09ca/docs/resources/branch_protection.md?plain=1#L52-L55
   govuk-content-api-docs:
     homepage_url: "https://content-api.publishing.service.gov.uk"
     required_status_checks:
       standard_contexts: *standard_security_checks
       additional_contexts:
         - Lint Ruby / Run RuboCop
+    push_allowances:
+      - "MDQ6VXNlcjQ1OTQ2MjEz"
+      - "MDQ6VGVhbTMyNzkyNDQ=" # GOV.UK Production Admin
+      - "T_kwDOAAkb8c4AXIlh" # GOV.UK Production Deploy
 
   govuk-cookie-consent:
     topics:
