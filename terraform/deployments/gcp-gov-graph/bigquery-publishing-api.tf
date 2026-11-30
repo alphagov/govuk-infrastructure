@@ -37,6 +37,7 @@ data "google_iam_policy" "bigquery_dataset_publishing_api" {
       [
         "projectReaders",
         google_service_account.bigquery_scheduled_queries_search.member,
+        "serviceAccount:service-account-20261130@govuk-publishing.iam.gserviceaccount.com",
       ],
       var.bigquery_publishing_api_data_viewer_members,
     )
