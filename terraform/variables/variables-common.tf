@@ -113,3 +113,9 @@ variable "cluster_log_retention_in_days" {
     error_message = "cluster_log_retention_in_days must be between 1 day and 10 years."
   }
 }
+
+variable "alert_slack_channel_id" {
+  description = "Slack channel for alerts"
+  type        = string
+  default     = "C06KVNS8UU8" #govuk-platform-support
+}
