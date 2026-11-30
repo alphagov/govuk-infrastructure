@@ -13,9 +13,10 @@ resource "aws_chatbot_slack_channel_configuration" "govuk_publishing_infra_s3_re
   slack_team_id      = data.aws_chatbot_slack_workspace.gds.slack_team_id
   iam_role_arn       = module.chatbot_role.arn
   logging_level      = "INFO"
+
   sns_topic_arns = concat(
     module.secure_s3_bucket_db_backup_main.replication_alarm_sns_topic_arns,
-    module.asset_manager_s3.replication_alarm_sns_topic_arns,
-    module.govuk_mirror_sync.replication_alarm_sns_topic_arns,
+    module.assets_s3_bucket.replication_alarm_sns_topic_arns,
+    module.mirror_bucket.replication_alarm_sns_topic_arns,
   )
 }
