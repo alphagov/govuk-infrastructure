@@ -31,4 +31,5 @@
 |------|-------------|
 | <a name="output_arn"></a> [arn](#output\_arn) | n/a |
 | <a name="output_name"></a> [name](#output\_name) | n/a |
+| <a name="output_replication_alarm_sns_topic_arns"></a> [replication\_alarm\_sns\_topic\_arns](#output\_replication\_alarm\_sns\_topic\_arns) | List of SNS topic ARNs for S3 replication alerts |
 <!-- END_TF_DOCS -->
