@@ -1083,7 +1083,8 @@ repos:
 
   govuk-rfcs: {}
 
-  govuk-s3-mirror: {}
+  govuk-s3-mirror:
+    archived: true
 
   govuk-content-publishing-guidance:
     homepage_url: "https://guidance.publishing.service.gov.uk/"
