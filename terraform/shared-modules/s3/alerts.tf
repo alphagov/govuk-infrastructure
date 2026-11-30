@@ -8,7 +8,7 @@ locals {
 module "replication_alarm" {
   for_each = local.enabled_replication_rules
 
-  source              = "../chatbot-slack-notifications" # adjust relative path in your repo
+  source              = "../chatbot-slack-notifications"
   type                = "metric"
   environment         = var.govuk_environment
   owner_tag           = "govuk-platform"
