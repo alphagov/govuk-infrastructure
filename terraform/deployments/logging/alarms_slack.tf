@@ -13,5 +13,5 @@ resource "aws_chatbot_slack_channel_configuration" "logging_s3_replication_alert
   slack_team_id      = data.aws_chatbot_slack_workspace.gds.slack_team_id
   iam_role_arn       = module.chatbot_role.arn
   logging_level      = "INFO"
-  sns_topic_arns     = module.aws_logging.replication_alarm_sns_topic_arns
+  sns_topic_arns     = module.aws_logging_bucket.replication_alarm_sns_topic_arns
 }
