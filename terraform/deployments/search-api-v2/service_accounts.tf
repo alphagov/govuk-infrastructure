@@ -28,6 +28,7 @@ resource "google_project_iam_custom_role" "api" {
 
   permissions = concat(
     [
+      "bigquery.tables.getData",
       "discoveryengine.dataStores.completeQuery",
       "discoveryengine.dataStores.get",
       "discoveryengine.documents.create",
