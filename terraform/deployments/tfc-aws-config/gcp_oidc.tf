@@ -1,6 +1,12 @@
 locals {
-  google_project         = var.govuk_environment == "staging" ? "govuk-staging-160211" : "govuk-${var.govuk_environment}"
-  tfc_identity_principal = "principal://iam.googleapis.com/projects/${data.google_project.project.number}/locations/global/workloadIdentityPools/terraform-cloud-${var.govuk_environment}/subject/govuk"
+  gcp_projects = {
+    "production"  = "govuk-production"
+    "staging"     = "govuk-staging-160211"
+    "integration" = "govuk-integration"
+    "tools"       = "govuk-tools-20261130"
+  }
+  google_project         = local.gcp_projects[var.govuk_environment]
+  tfc_identity_principal = "principal://iam.googleapis.com/${google_iam_workload_identity_pool.tfc.name}/subject/govuk"
 }
 
 data "google_project" "project" {}
