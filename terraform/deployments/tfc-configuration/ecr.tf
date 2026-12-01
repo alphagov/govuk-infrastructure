@@ -1,6 +1,8 @@
 module "ecr-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "ecr-production"
   workspace_desc    = "This module manages Elastic Container Registry repositories, to store OCI images of GOV.UK apps"

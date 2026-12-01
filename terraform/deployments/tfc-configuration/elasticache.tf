@@ -81,6 +81,8 @@ module "elasticache-staging" {
 module "elasticache-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "elasticache-production"
   workspace_desc    = "Serverless ElastiCache instances"

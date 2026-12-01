@@ -84,6 +84,8 @@ module "security-staging" {
 module "security-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "security-production"
   workspace_desc    = "This module manages AWS Security resources for use by other modules and resources."

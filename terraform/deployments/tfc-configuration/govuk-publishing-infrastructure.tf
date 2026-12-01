@@ -86,6 +86,8 @@ module "govuk-publishing-infrastructure-staging" {
 module "govuk-publishing-infrastructure-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "govuk-publishing-infrastructure-production"
   workspace_desc    = "This module manages AWS resources which are specific to GOV.UK Publishing."

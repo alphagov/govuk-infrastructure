@@ -113,6 +113,8 @@ module "root-dns-staging" {
 module "root-dns-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "root-dns-production"
   workspace_desc    = "Internal and external DNS zones for production environment"

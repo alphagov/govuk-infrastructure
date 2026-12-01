@@ -80,6 +80,8 @@ module "synthetic-test-staging" {
 module "synthetic-test-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "synthetic-test-production"
   workspace_desc    = "Manages IAM roles and policies for the Synthetic Test app"

@@ -46,6 +46,8 @@ resource "aws_iam_policy" "tfc_policy" {
 
 resource "tfe_variable_set" "variable_set" {
   name = "aws-credentials-${var.govuk_environment}"
+  # Stop a workspace variable from overriding which role a run assumes.
+  priority = true
 }
 
 resource "tfe_variable" "tfc_var_aws_provider_auth" {

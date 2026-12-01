@@ -80,6 +80,8 @@ module "cdn-analytics-staging" {
 module "cdn-analytics-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "cdn-analytics-production"
   workspace_desc    = "BigQuery infrastructure for Data Insight & Analytics"

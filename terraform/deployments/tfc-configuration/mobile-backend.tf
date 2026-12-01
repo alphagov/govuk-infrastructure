@@ -1,6 +1,8 @@
 module "mobile-backend-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "mobile-backend-production"
   workspace_desc    = "Infrastucture for GOV.UK App"

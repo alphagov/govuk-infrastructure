@@ -1,6 +1,8 @@
 module "govuk-user-management" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization        = var.organization
   workspace_name      = "govuk-user-management"
   workspace_desc      = "This module manages user access to Fastly, PagerDuty and GitHub Teams"

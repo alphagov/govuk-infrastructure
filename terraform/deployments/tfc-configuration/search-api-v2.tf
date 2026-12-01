@@ -123,6 +123,8 @@ moved {
 module "search-api-v2-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "search-api-v2-production"
   workspace_desc    = "Provisions search-api-v2 Discovery Engine resources for the production environment"

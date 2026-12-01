@@ -79,6 +79,8 @@ module "cilium-staging" {
 module "cilium-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization           = var.organization
   workspace_name         = "cilium-production"
   workspace_desc         = "Manages the Cilium installation in an EKS cluster"

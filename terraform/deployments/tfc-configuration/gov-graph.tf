@@ -79,6 +79,8 @@ module "gov-graph-staging" {
 module "gov-graph-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "gov-graph-production"
   workspace_desc    = "This module manages GCP resources for gov-graph."
@@ -99,8 +101,7 @@ module "gov-graph-production" {
   }
 
   team_access = {
-    "GOV.UK Non-Production (r/o)" = "write"
-    "GOV.UK Production"           = "write"
+    "GOV.UK Production" = "write"
   }
 
   tfvars_files = [

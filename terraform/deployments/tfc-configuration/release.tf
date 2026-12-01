@@ -80,6 +80,8 @@ module "release-staging" {
 module "release-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "release-production"
   workspace_desc    = "Manages IAM roles and policies for the Release app"

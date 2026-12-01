@@ -7,6 +7,8 @@ resource "tfe_project" "tools" {
 module "tools_networking" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "networking-concourse"
   workspace_desc    = "This module manages foundational cloud resources that are required for the tools account concourse cluster"
@@ -45,6 +47,8 @@ module "tools_networking" {
 
 module "tools_cluster_init" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  speculative_enabled = false
 
   organization      = var.organization
   workspace_name    = "cluster-init-concourse"
@@ -86,6 +90,8 @@ module "tools_cluster_init" {
 module "tools_cluster_infrastructure" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "cluster-infrastructure-concourse"
   workspace_desc    = "This module manages foundational cloud resources that are required for the tools concourse eks cluster"
@@ -126,6 +132,8 @@ module "tools_cluster_infrastructure" {
 module "tools_cluster_services" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "cluster-services-concourse"
   workspace_desc    = "This module manages foundational cloud resources that are required for the tools concourse eks cluster services"
@@ -163,6 +171,8 @@ module "tools_cluster_services" {
 
 module "concourse_concourse" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  speculative_enabled = false
 
   organization      = var.organization
   workspace_name    = "concourse-concourse"

@@ -1,6 +1,8 @@
 module "govuk-fastly-secrets" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization        = var.organization
   workspace_name      = "govuk-fastly-secrets"
   workspace_desc      = "This workspace is used to create other Fastly workspaces in Terraform Cloud"

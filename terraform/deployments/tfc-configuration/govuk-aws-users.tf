@@ -1,6 +1,8 @@
 module "govuk-aws-users-tools" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization           = var.organization
   workspace_name         = "govuk-aws-users-tools"
   workspace_desc         = "This manages the IAM roles and policies for the GOV.UK tools AWS account"
@@ -144,6 +146,8 @@ module "govuk-aws-users-staging" {
 
 module "govuk-aws-users-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  speculative_enabled = false
 
   organization           = var.organization
   workspace_name         = "govuk-aws-users-production"

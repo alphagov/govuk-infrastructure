@@ -86,6 +86,8 @@ module "cluster-access-staging" {
 module "cluster-access-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization           = var.organization
   workspace_name         = "cluster-access-production"
   workspace_desc         = "This module manages user access to the EKS cluster"

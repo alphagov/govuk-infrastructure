@@ -84,6 +84,8 @@ module "logging-staging" {
 module "logging-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "logging-production"
   workspace_desc    = "VPC-level logging (flow logs, buckets, etc)"

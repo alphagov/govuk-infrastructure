@@ -78,6 +78,8 @@ module "datagovuk-infrastructure-staging" {
 module "datagovuk-infrastructure-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "datagovuk-infrastructure-production"
   workspace_desc    = "This module manages resources to run data.gov.uk on the GOV.UK EKS cluster"

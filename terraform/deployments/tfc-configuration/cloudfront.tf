@@ -40,6 +40,8 @@ module "cloudfront-staging" {
 module "cloudfront-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "cloudfront-production"
   workspace_desc    = "This module manages resources for the failover CDN in Cloudfront"

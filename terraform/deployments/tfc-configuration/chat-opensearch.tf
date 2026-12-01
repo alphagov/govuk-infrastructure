@@ -95,6 +95,8 @@ moved {
 module "chat-opensearch-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "chat-opensearch-production"
   workspace_desc    = "This module manages AWS resources for creating the chat OpenSearch cluster."

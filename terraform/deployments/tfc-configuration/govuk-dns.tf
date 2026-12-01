@@ -1,6 +1,8 @@
 module "dns" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization        = var.organization
   workspace_name      = "govuk-dns-tf"
   workspace_desc      = "This module manages DNS records for GOV.UK subdomains."

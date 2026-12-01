@@ -96,6 +96,8 @@ moved {
 module "service-linked-roles-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "service-linked-roles-production"
   workspace_desc    = "This module manages AWS Service Linked Roles for an account."
@@ -119,8 +121,7 @@ module "service-linked-roles-production" {
   }
 
   team_access = {
-    "GOV.UK Non-Production (r/o)" = "write"
-    "GOV.UK Production"           = "write"
+    "GOV.UK Production" = "write"
   }
 
   tfvars_files = [

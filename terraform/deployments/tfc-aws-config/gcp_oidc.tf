@@ -61,6 +61,8 @@ resource "google_service_account_iam_policy" "tfc" {
 
 resource "tfe_variable_set" "gcp_variable_set" {
   name = "gcp-credentials-${var.govuk_environment}"
+  # Stop a workspace variable from overriding which service account a run uses.
+  priority = true
 }
 
 resource "tfe_variable" "tfc_var_gcp_provider_auth" {

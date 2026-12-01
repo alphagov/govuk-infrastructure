@@ -81,6 +81,8 @@ module "chat-staging" {
 module "chat-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "chat-production"
   workspace_desc    = "This module manages the resources needed to run GOV.UK chat"

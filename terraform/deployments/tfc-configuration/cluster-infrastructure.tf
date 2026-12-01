@@ -81,6 +81,8 @@ module "cluster-infrastructure-staging" {
 module "cluster-infrastructure-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "cluster-infrastructure-production"
   workspace_desc    = "This module manages the EKS cluster, and other resources it depends on (e.g. IAM roles and policies)"

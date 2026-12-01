@@ -80,6 +80,8 @@ module "csp-reporter-staging" {
 module "csp-reporter-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "csp-reporter-production"
   workspace_desc    = "CSP reporter lambda and Firehose resources"

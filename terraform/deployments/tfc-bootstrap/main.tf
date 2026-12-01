@@ -22,6 +22,8 @@ module "tfc-configuration" {
   source  = "alexbasista/workspacer/tfe"
   version = "0.15.0"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "tfc-configuration"
   workspace_desc    = "This workspace is used to create other workspaces in terraform cloud"

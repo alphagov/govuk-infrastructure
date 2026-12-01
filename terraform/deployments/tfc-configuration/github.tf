@@ -1,6 +1,8 @@
 module "github" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization        = var.organization
   workspace_name      = "GitHub"
   workspace_desc      = "This module creates and manages GitHub repositories"

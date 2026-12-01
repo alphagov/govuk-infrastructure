@@ -98,6 +98,8 @@ moved {
 module "search-opensearch-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "search-opensearch-production"
   workspace_desc    = "This module manages AWS resources for creating the Search AWS OpenSearch blue and/or green clusters."

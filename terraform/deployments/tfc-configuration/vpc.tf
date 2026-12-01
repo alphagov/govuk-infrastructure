@@ -82,6 +82,8 @@ module "vpc-staging" {
 module "vpc-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "vpc-production"
   workspace_desc    = "This module manages foundational cloud resources that are required by most other modules (VPC)"

@@ -82,6 +82,8 @@ module "cluster-services-staging" {
 module "cluster-services-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "cluster-services-production"
   workspace_desc    = "This module manages resources for services that run on top of the EKS cluster and are required by apps running on the cluster"

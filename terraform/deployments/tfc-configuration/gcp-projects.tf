@@ -1,6 +1,8 @@
 module "gcp-ga4-analytics" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization        = var.organization
   workspace_name      = "gcp-ga4-analytics"
   workspace_desc      = "GCP project management for the GA4 production project"
@@ -33,6 +35,8 @@ module "gcp-ga4-analytics" {
 module "gcp-ga4-aggregate-analytics" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization        = var.organization
   workspace_name      = "gcp-ga4-aggregate-analytics"
   workspace_desc      = "GCP project management for the ga4-aggregate-analytics production project"
@@ -64,6 +68,8 @@ module "gcp-ga4-aggregate-analytics" {
 module "gcp-gds-bq-processing" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization        = var.organization
   workspace_name      = "gcp-gds-bq-processing"
   workspace_desc      = "GCP project management for the gds-bq-processing production project"
@@ -94,6 +100,8 @@ module "gcp-gds-bq-processing" {
 
 module "gcp-gds-bq-processing-dev" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  speculative_enabled = false
 
   organization      = var.organization
   workspace_name    = "gcp-gds-bq-processing-dev"
@@ -130,6 +138,8 @@ module "gcp-gds-bq-processing-dev" {
 module "gcp-blogs-ga4-analytics" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "gcp-blogs-ga4-analytics"
   workspace_desc    = "GCP project management for the blogs-ga4-analytics production project"
@@ -163,6 +173,8 @@ module "gcp-blogs-ga4-analytics" {
 
 module "gcp-ga4-user-admin-tool-dev" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  speculative_enabled = false
 
   organization      = var.organization
   workspace_name    = "gcp-ga4-user-admin-tool-dev"
@@ -198,6 +210,8 @@ module "gcp-ga4-user-admin-tool-dev" {
 module "gcp-gds-gcp-admin-di" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "gcp-gds-gcp-admin-di"
   workspace_desc    = "GCP project management for the gds-gcp-admin-di production project"
@@ -231,6 +245,8 @@ module "gcp-gds-gcp-admin-di" {
 
 module "gcp-gds-gcp-admin-search" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  speculative_enabled = false
 
   organization      = var.organization
   workspace_name    = "gcp-gds-gcp-admin-search"
@@ -266,6 +282,8 @@ module "gcp-gds-gcp-admin-search" {
 module "gcp-govuk-bigquery-analytics" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "gcp-govuk-bigquery-analytics"
   workspace_desc    = "GCP project management for the govuk-bigquery-analytics production project"
@@ -299,6 +317,8 @@ module "gcp-govuk-bigquery-analytics" {
 
 module "gcp-govuk-polling" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  speculative_enabled = false
 
   organization      = var.organization
   workspace_name    = "gcp-govuk-polling"
@@ -334,6 +354,8 @@ module "gcp-govuk-polling" {
 module "gcp-cpto-content-metadata" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "gcp-cpto-content-metadata"
   workspace_desc    = "GCP project management for the cpto-content-metadata production project"
@@ -367,6 +389,8 @@ module "gcp-cpto-content-metadata" {
 
 module "gcp-cpto-spam-classifier" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  speculative_enabled = false
 
   organization      = var.organization
   workspace_name    = "gcp-cpto-spam-classifier"
@@ -402,6 +426,8 @@ module "gcp-cpto-spam-classifier" {
 module "gcp-data-insights-experimentation" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "gcp-data-insights-experimentation"
   workspace_desc    = "GCP project management for the data-insights-experimentation production project"
@@ -436,6 +462,8 @@ module "gcp-data-insights-experimentation" {
 module "gcp-gds-bq-data" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "gcp-gds-bq-data"
   workspace_desc    = "GCP project management for the gds-bq-data production project"
@@ -469,6 +497,8 @@ module "gcp-gds-bq-data" {
 
 module "gcp-gds-bq-reporting" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  speculative_enabled = false
 
   organization      = var.organization
   workspace_name    = "gcp-gds-bq-reporting"
@@ -505,6 +535,8 @@ module "gcp-gds-bq-reporting" {
 module "gcp-gds-ga-archive" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "gcp-gds-ga-archive"
   workspace_desc    = "GCP project management for the gds-ga-archive production project"
@@ -538,6 +570,8 @@ module "gcp-gds-ga-archive" {
 
 module "gcp-gds-looker" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  speculative_enabled = false
 
   organization      = var.organization
   workspace_name    = "gcp-gds-looker"
@@ -573,6 +607,8 @@ module "gcp-gds-looker" {
 module "gcp-gds-social-data" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "gcp-gds-social-data"
   workspace_desc    = "GCP project management for the gds-social-data production project"
@@ -606,6 +642,8 @@ module "gcp-gds-social-data" {
 
 module "gcp-govuk-content-data" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  speculative_enabled = false
 
   organization      = var.organization
   workspace_name    = "gcp-govuk-content-data"
@@ -642,6 +680,8 @@ module "gcp-govuk-content-data" {
 module "gcp-govuk-govsearch" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "gcp-govuk-govsearch"
   workspace_desc    = "GCP project management for the govuk-govsearch production project"
@@ -675,6 +715,8 @@ module "gcp-govuk-govsearch" {
 
 module "gcp-govuk-publishing" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  speculative_enabled = false
 
   organization      = var.organization
   workspace_name    = "gcp-govuk-publishing"
@@ -710,6 +752,8 @@ module "gcp-govuk-publishing" {
 module "gcp-govuk-s3-mirror" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "gcp-govuk-s3-mirror"
   workspace_desc    = "GCP project management for the govuk-s3-mirror production project"
@@ -743,6 +787,8 @@ module "gcp-govuk-s3-mirror" {
 
 module "gcp-govuk-user-feedback" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  speculative_enabled = false
 
   organization      = var.organization
   workspace_name    = "gcp-govuk-user-feedback"
@@ -778,6 +824,8 @@ module "gcp-govuk-user-feedback" {
 module "gcp-sde-analysis" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "gcp-sde-analysis"
   workspace_desc    = "GCP project management for the sde-analysis production project"
@@ -811,6 +859,8 @@ module "gcp-sde-analysis" {
 
 module "gcp-govuk-user-feedback-dev" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  speculative_enabled = false
 
   organization      = var.organization
   workspace_name    = "gcp-govuk-user-feedback-dev"

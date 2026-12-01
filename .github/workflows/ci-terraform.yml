@@ -16,7 +16,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         show-progress: false
-    
+
     - name: Get changed TF deployments
       id: changed-deployments
       uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
@@ -58,7 +58,7 @@ jobs:
       name: Set up TFLint
       if: steps.changed-deployments.outputs.any_changed == 'true'
       with:
-        tflint_version: v0.63.1
+        tflint_version: v0.66.0
 
     - name: terraform fmt roots
       working-directory: terraform/deployments

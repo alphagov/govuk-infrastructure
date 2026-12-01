@@ -77,6 +77,8 @@ module "concourse-trust-staging" {
 module "concourse-trust-production" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
+  speculative_enabled = false
+
   organization      = var.organization
   workspace_name    = "concourse-trust-production"
   workspace_desc    = "IAM roles with trust policies for Concourse"
@@ -98,8 +100,7 @@ module "concourse-trust-production" {
   }
 
   team_access = {
-    "GOV.UK Non-Production (r/o)" = "write"
-    "GOV.UK Production"           = "write"
+    "GOV.UK Production" = "write"
   }
 
   tfvars_files = [
