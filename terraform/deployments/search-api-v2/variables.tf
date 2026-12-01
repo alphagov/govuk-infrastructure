@@ -74,3 +74,9 @@ variable "create_service_account_token_creator_role" {
   description = "Flag for creation of service account token creator role, to enable service account impersonation"
   default     = false
 }
+
+variable "allow_documents_purge" {
+  type        = bool
+  description = "Flag for whether documents purge is allowed"
+  default     = false
+}

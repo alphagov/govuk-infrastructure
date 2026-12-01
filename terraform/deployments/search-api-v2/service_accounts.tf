@@ -36,7 +36,6 @@ resource "google_project_iam_custom_role" "api" {
       "discoveryengine.documents.get",
       "discoveryengine.documents.import",
       "discoveryengine.documents.list",
-      "discoveryengine.documents.purge",
       "discoveryengine.documents.update",
       "discoveryengine.evaluations.create",
       "discoveryengine.evaluations.get",
@@ -52,7 +51,8 @@ resource "google_project_iam_custom_role" "api" {
       "discoveryengine.userEvents.import",
       "discoveryengine.userEvents.purge",
     ],
-    var.gcp_env == "integration" ? ["discoveryengine.servingConfigs.answer"] : []
+    var.gcp_env == "integration" ? ["discoveryengine.servingConfigs.answer"] : [],
+    var.allow_documents_purge ? ["discoveryengine.documents.purge"] : [],
   )
 }
 
