@@ -1098,7 +1098,8 @@ repos:
   govuk-toolbox-image:
     can_be_deployed: true
 
-  govuk-ai-accelerator: {}
+  govuk-ai-accelerator:
+    archived: true
 
   govuk-ai-accelerator-tooling:
     # standard security checks are disabled as not configured for a private repo
