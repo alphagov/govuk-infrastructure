@@ -98,15 +98,6 @@ resource "helm_release" "cilium" {
         enabled  = true
         replicas = 2
       }
-      export = {
-        static = {
-          enabled        = true
-          filePath       = "/var/run/cilium/hubble/events.log"
-          fileMaxSizeMb  = 1000
-          fileMaxBackups = 2
-          fileCompress   = true
-        }
-      }
     }
     # this value is used to ensure Cilium does not make breaking changes
     # to our config. It should be kept as-is unless a pre-flight check
