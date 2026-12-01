@@ -28,6 +28,7 @@ resource "aws_route53_record" "tools_govuk_digital_validation" {
 }
 
 resource "aws_acm_certificate_validation" "tools_govuk_digital_validation" {
-  certificate_arn = aws_acm_certificate.tools_govuk_digital.arn
+  certificate_arn         = aws_acm_certificate.tools_govuk_digital.arn
   validation_record_fqdns = [for r in aws_route53_record.tools_govuk_digital_validation : r.fqdn]
 }
+
