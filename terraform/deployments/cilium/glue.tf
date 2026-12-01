@@ -1,6 +1,12 @@
+locals {
+  // using hyphens in table names is annoying since you have to always double quote it in athena, so use underscores
+  sql_friendly_environment_name       = replace(var.govuk_environment, "-", "_")
+  hubble_export_new_traces_table_name = "hubble_export_new_traces_${local.sql_friendly_environment_name}"
+  hubble_export_workloads_table_name  = "hubble_export_workloads_${local.sql_friendly_environment_name}"
+}
+
 resource "aws_glue_catalog_table" "hubble_export_new_traces" {
-  // using hyphens in the table name is annoying since you have to always double quote it in athena, so use underscores
-  name          = "hubble_export_new_traces_${replace(var.govuk_environment, "-", "_")}"
+  name          = local.hubble_export_new_traces_table_name
   database_name = "default"
   table_type    = "EXTERNAL_TABLE"
 
@@ -73,4 +79,16 @@ resource "aws_glue_catalog_table" "hubble_export_new_traces" {
 
     "storage.location.template" = "s3://${local.hubble_log_s3_bucket_name}/${local.hubble_log_s3_path_prefix}/${local.hubble_log_s3_file_format}/dt=$${dt}/h=$${h}/"
   }
+}
+
+resource "aws_athena_named_query" "create_hubble_workloads_table" {
+  name        = "create_${local.hubble_export_workloads_table_name}"
+  database    = "default"
+  workgroup   = "primary"
+  description = "Query all hubble logs, create a table with distinct workloads full of the results"
+  query = templatefile("${path.module}/glue-queries/create-workloads-table.tmpl.sql", {
+    hubble_log_s3_bucket_name           = local.hubble_log_s3_bucket_name
+    hubble_export_workloads_table_name  = local.hubble_export_workloads_table_name
+    hubble_export_new_traces_table_name = local.hubble_export_new_traces_table_name
+  })
 }
