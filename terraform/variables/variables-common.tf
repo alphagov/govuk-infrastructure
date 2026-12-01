@@ -114,6 +114,12 @@ variable "cluster_log_retention_in_days" {
   }
 }
 
+variable "alert_slack_team_id" {
+  description = "Slack Team ID for alerts"
+  type        = string
+  default     = "T8GT9416G"
+}
+
 variable "alert_slack_channel_id" {
   description = "Slack channel for alerts"
   type        = string
