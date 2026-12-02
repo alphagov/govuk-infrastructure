@@ -21,7 +21,7 @@ resource "aws_iam_role_policy" "chatbot_sns_access" {
 }
 
 resource "aws_iam_role_policy" "codepipeline_readonly" {
-  count = var.type == "codestar" ? 1 : 0
+  count = var.type == "codestar" && var.chatbot_role_id != null ? 1 : 0
   name  = "CodePipelineReadOnly-${var.alarm_name}"
   role  = var.chatbot_role_id
 
@@ -36,7 +36,7 @@ resource "aws_iam_role_policy" "codepipeline_readonly" {
         "codepipeline:ListPipelines",
         "codepipeline:ListTagsForResource",
       ]
-      Resource = [for c in var.notification_rules : c.pipeline_arn]
+      Resource = [for c in var.codestar_alert_settings.notification_rules : c.pipeline_arn]
     }]
   })
 }
