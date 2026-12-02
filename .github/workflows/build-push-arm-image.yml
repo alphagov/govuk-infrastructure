@@ -160,7 +160,7 @@ jobs:
             type=raw,priority=400,value=${{ steps.local-head.outputs.sha }},enable=${{ steps.ref-type.outputs.is_tag != 'true' }}
             ${{ inputs.additionalTags }}
 
-      - name: Build and push ARM image
+      - name: Build ARM image
         id: build-image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -170,12 +170,36 @@ jobs:
           build-args: ${{ inputs.buildArgs }}
           secrets: ${{ secrets.BUILD_SECRETS }}
           pull: true
+          push: false
+          outputs: type=local,dest=/tmp/image
+          platforms: ${{ env.IMAGE_PLATFORM }}
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha,scope=${{ inputs.imageName }}-arm64
+
+      - name: Trufflehog secrets scan
+        run: |
+          docker run --rm -v /tmp:/tmp \
+            ghcr.io/trufflesecurity/trufflehog:3.100.1 \
+            filesystem /tmp/image \
+            --results=verified \
+            --fail \
+            --github-actions
+
+      - name: Push ARM image
+        id: push-image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfilePath }}
+          target: ${{ inputs.target }}
+          build-args: ${{ inputs.buildArgs }}
+          secrets: ${{ secrets.BUILD_SECRETS }}
+          pull: false
           push: true
           platforms: ${{ env.IMAGE_PLATFORM }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           annotations: ${{ steps.meta.outputs.annotations }}
-          cache-from: type=gha,scope=${{ inputs.imageName }}-arm64
           cache-to: type=gha,mode=max,scope=${{ inputs.imageName }}-arm64
           provenance: ${{ inputs.generateProvenance }}
           sbom: ${{ inputs.generateSbom }}
@@ -191,14 +215,14 @@ jobs:
       - name: Sign image
         if: ${{ inputs.signImage }}
         env:
-          DIGEST: ${{ steps.build-image.outputs.digest }}
+          DIGEST: ${{ steps.push-image.outputs.digest }}
         run: |
           cosign sign --recursive --yes "${IMAGE_NAME}@${DIGEST}"
 
       - name: Write build summary
         if: ${{ inputs.writeSummary }}
         env:
-          DIGEST: ${{ steps.build-image.outputs.digest }}
+          DIGEST: ${{ steps.push-image.outputs.digest }}
           IMAGE_TAG: ${{ steps.meta.outputs.version }}
         run: |
           {
