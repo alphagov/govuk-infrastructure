@@ -19,10 +19,10 @@ data "aws_iam_policy_document" "opensearch_snapshot_bucket_policy" {
     principals {
       type = "AWS"
       identifiers = [
-        "172025368201", # Production
-        "696911096973", # Staging
-        "210287912431", # Integration
-        "430354129336", # Test
+        "arn:aws:iam::172025368201:role/govuk-production-${var.service}-opensearch-snapshot-role",
+        "arn:aws:iam::696911096973:role/govuk-staging-${var.service}-opensearch-snapshot-role",
+        "arn:aws:iam::210287912431:role/govuk-integration-${var.service}-opensearch-snapshot-role",
+        "arn:aws:iam::430354129336:role/govuk-test-${var.service}-opensearch-snapshot-role",
       ]
     }
     # This bucket is only for copying the indices from prod to staging,
