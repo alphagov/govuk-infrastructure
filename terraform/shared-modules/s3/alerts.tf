@@ -8,24 +8,25 @@ locals {
 module "replication_alarm" {
   for_each = local.enabled_replication_rules
 
-  source              = "../chatbot-slack-notifications"
-  type                = "metric"
-  environment         = var.govuk_environment
-  owner_tag           = "govuk-platform"
-  alarm_name          = "s3-replication-errors-${aws_s3_bucket.this.id}-${each.key}"
-  alarm_description   = "S3 replication failed for ${aws_s3_bucket.this.id} (rule: ${each.key})"
-  namespace           = "AWS/S3"
-  metric_name         = "OperationsFailedReplication"
-  statistic           = "Sum"
-  comparison_operator = "GreaterThanThreshold"
-  threshold           = 0
-  period              = 300
-  evaluation_periods  = 1
-  treat_missing_data  = "notBreaching"
+  source            = "../chatbot-slack-notifications"
+  type              = "metric"
+  environment       = var.govuk_environment
+  owner_tag         = "govuk-platform"
+  alarm_name        = "s3-replication-errors-${aws_s3_bucket.this.id}-${each.key}"
+  alarm_description = "S3 replication failed for ${aws_s3_bucket.this.id} (rule: ${each.key})"
 
-  dimensions = {
-    SourceBucket      = aws_s3_bucket.this.id
-    DestinationBucket = provider::aws::arn_parse(each.value.destination.bucket).resource
-    RuleId            = each.key
+  metric_alert_settings = {
+    namespace           = "AWS/S3"
+    metric_name         = "OperationsFailedReplication"
+    treat_missing_data  = "notBreaching"
+    comparison_operator = "GreaterThanThreshold"
+    threshold           = 0
+    period              = 300
+
+    dimensions = {
+      SourceBucket      = aws_s3_bucket.this.id
+      DestinationBucket = provider::aws::arn_parse(each.value.destination.bucket).resource
+      RuleId            = each.key
+    }
   }
 }
