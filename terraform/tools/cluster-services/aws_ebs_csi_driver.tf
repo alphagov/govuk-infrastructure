@@ -64,7 +64,7 @@ resource "helm_release" "aws_ebs_csi_driver" {
 
 # Patch the obsolete gp2 StorageClass which EKS creates, so that we can set our
 # own one as the default.
-resource "kubernetes_annotations" "rm_default_storageclass" {
+resource "kubernetes_annotations" "remove_default_storageclass" {
   depends_on  = [helm_release.aws_ebs_csi_driver]
   api_version = "storage.k8s.io/v1"
   kind        = "StorageClass"

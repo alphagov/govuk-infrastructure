@@ -20,8 +20,9 @@ resource "helm_release" "external_secrets" {
   chart            = "external-secrets"
   version          = "2.15.0"
   namespace        = kubernetes_namespace_v1.external_secrets.id
-  create_namespace = true
+  create_namespace = false
   values = [yamlencode({
+    installCRDs  = false
     replicaCount = 1
     serviceAccount = {
       name = local.external_secrets_service_account_name

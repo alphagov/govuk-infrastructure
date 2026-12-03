@@ -1,5 +1,5 @@
 variable "helm_timeout_seconds" {
-  type        = number
+  type        = string
   description = "Timeout for helm install/upgrade operations."
 }
 
