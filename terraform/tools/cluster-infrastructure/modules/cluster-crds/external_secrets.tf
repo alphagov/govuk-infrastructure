@@ -8,6 +8,9 @@ locals {
     external_secrets = "https://raw.githubusercontent.com/external-secrets/external-secrets/refs/tags/${var.external_secrets_operator_crd_version}/config/crds/bases/external-secrets.io_externalsecrets.yaml"
     push_secrets     = "https://raw.githubusercontent.com/external-secrets/external-secrets/refs/tags/${var.external_secrets_operator_crd_version}/config/crds/bases/external-secrets.io_pushsecrets.yaml"
     secret_stores    = "https://raw.githubusercontent.com/external-secrets/external-secrets/refs/tags/${var.external_secrets_operator_crd_version}/config/crds/bases/external-secrets.io_secretstores.yaml"
+
+    cluster_generators = "https://raw.githubusercontent.com/external-secrets/external-secrets/refs/tags/${var.external_secrets_operator_crd_version}/config/crds/bases/external-secrets.io_clustergenerators.yaml"
+    generator_states   = "https://raw.githubusercontent.com/external-secrets/external-secrets/refs/tags/${var.external_secrets_operator_crd_version}/config/crds/bases/external-secrets.io_generatorstates.yaml"
   }
 }
 
