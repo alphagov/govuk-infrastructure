@@ -1,6 +1,6 @@
 locals {
   external_secrets_service_account_name = "external-secrets" # pragma: allowlist secret
-  external_secrets_ns                   = "cluster-services"
+  external_secrets_ns                   = "external-secrets"
   secrets_prefix                        = var.environment_name # pragma: allowlist secret
 }
 
@@ -20,7 +20,7 @@ module "external_secrets_iam_role" {
 
 resource "aws_iam_policy" "external_secrets" {
   name        = "${var.environment_name}-EKSExternalSecrets"
-  description = "EKS ${local.external_secrets_service_account_name} policy for cluster ${module.eks.cluster_name}"
+  description = "EKS ${local.external_secrets_service_account_name} policy for cluster ${data.tfe_outputs.cluster_init.nonsensitive_values.cluster_name}"
   policy      = data.aws_iam_policy_document.external_secrets.json
 }
 

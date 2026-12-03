@@ -1,8 +1,9 @@
 module "cluster_crds" {
   source = "./modules/cluster-crds"
 
-  prometheus_operator_crd_version = "v0.95.2"
-  cilium_crd_version              = "v1.20.5"
+  prometheus_operator_crd_version       = "v0.95.2"
+  cilium_crd_version                    = "v1.20.5"
+  external_secrets_operator_crd_version = "v2.15.0"
 }
 
 module "cluster_networking" {

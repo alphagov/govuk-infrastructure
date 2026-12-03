@@ -1,10 +1,12 @@
 locals {
-  ebs_csi_driver_controller_service_account_name = "ebs-csi-controller-sa"
+  ebs_csi_driver_controller_role_name            = "${var.environment_name}-ebs-csi-controller"
+  ebs_csi_driver_controller_service_account_name = "${local.ebs_csi_driver_controller_role_name}-sa"
+  ebs_csi_driver_ns                              = "ebs-csi-driver"
 }
 
 module "aws_ebs_csi_driver_iam_role" {
   source             = "../../shared-modules/iam-role"
-  name               = "${var.environment_name}-${local.ebs_csi_driver_controller_service_account_name}"
+  name               = local.ebs_csi_driver_controller_role_name
   use_name_prefix    = false
   description        = "Role for the AWS EBS CSI driver controller. Corresponds to ${local.ebs_csi_driver_controller_service_account_name} k8s ServiceAccount."
   enable_oidc        = true
@@ -12,7 +14,7 @@ module "aws_ebs_csi_driver_iam_role" {
   policies = {
     "${aws_iam_policy.aws_ebs_csi_driver.name}" = aws_iam_policy.aws_ebs_csi_driver.arn
   }
-  oidc_subjects = ["system:serviceaccount:kube-system:${local.ebs_csi_driver_controller_service_account_name}"]
+  oidc_subjects = ["system:serviceaccount:${local.ebs_csi_driver_ns}:${local.ebs_csi_driver_controller_service_account_name}"]
 }
 
 data "aws_iam_policy_document" "aws_ebs_csi_driver" {

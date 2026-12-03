@@ -24,7 +24,7 @@ module "tools_networking" {
   project_name = tfe_project.tools.name
   vcs_repo = {
     identifier     = "alphagov/govuk-infrastructure"
-    branch         = "cluster-infrastructure-concourse"
+    branch         = "main"
     oauth_token_id = data.tfe_oauth_client.github.oauth_token_id
   }
 
