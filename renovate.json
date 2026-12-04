@@ -78,6 +78,20 @@
             ],
             "allowedVersions": "/^v3\\.4\\.\\d+$/",
             "minimumReleaseAge": "10 days"
+        },
+        {
+            "description": "Hold the argo-workflows chart on 2.0.x (Argo Workflows v4.1.x).",
+            "matchDatasources": [
+                "helm"
+            ],
+            "matchPackageNames": [
+                "argo-workflows"
+            ],
+            "matchFileNames": [
+                "terraform/deployments/cluster-services/argo.tf"
+            ],
+            "allowedVersions": "<2.1.0",
+            "minimumReleaseAge": "10 days"
         }
     ],
     "customManagers": [

@@ -15,7 +15,7 @@ module "secure_s3_bucket_tempo" {
 
 module "tempo_iam_role" {
 
-  source  = "../../shared-modules/iam-role-for-service-accounts"
+  source = "../../shared-modules/iam-role-for-service-accounts"
 
   name            = "${local.tempo_service_account}-${local.cluster_name}"
   use_name_prefix = false
