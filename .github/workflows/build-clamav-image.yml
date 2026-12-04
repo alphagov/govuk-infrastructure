@@ -20,7 +20,7 @@ on:
 
 jobs:
   build-and-push-image:
-    uses: alphagov/govuk-infrastructure/.github/workflows/build-push-arm-image.yml@main
+    uses: alphagov/govuk-infrastructure/.github/workflows/build-push-arm-image.yml@4a33b3eb3f94d35e8c5f5f3ec6cff1d6a457d10d # main
     with:
       gitRef: ${{ inputs.gitRef || github.ref }}
       imageName: clamav
