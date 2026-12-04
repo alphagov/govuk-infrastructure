@@ -16,7 +16,7 @@ resource "helm_release" "aws_ebs_csi_driver" {
   name       = "aws-ebs-csi-driver"
   repository = "https://kubernetes-sigs.github.io/aws-ebs-csi-driver"
   chart      = "aws-ebs-csi-driver"
-  version    = "2.67.2"
+  version    = "2.69.0"
   namespace  = kubernetes_namespace_v1.ebs_csi_driver_ns.id
   timeout    = var.helm_timeout_seconds
   values = [yamlencode({
