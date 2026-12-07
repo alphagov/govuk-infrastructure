@@ -167,7 +167,7 @@ module "concourse_concourse" {
   organization      = var.organization
   workspace_name    = "concourse-concourse"
   workspace_desc    = "This module manages concourse resources inside the concourse eks cluster"
-  workspace_tags    = ["concourse", "tools"]
+  workspace_tags    = ["concourse-deployment", "concourse", "tools"]
   terraform_version = var.terraform_version
   execution_mode    = "remote"
   working_directory = "/terraform/tools/concourse/"
