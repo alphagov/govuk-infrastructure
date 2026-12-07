@@ -81,6 +81,9 @@ module "tools_cluster_init" {
   variable_set_ids = [
     local.aws_credentials["tools"],
   ]
+
+  run_trigger_source_workspaces = ["networking-concourse"]
+  auto_apply_run_trigger        = true
 }
 
 module "tools_cluster_infrastructure" {
@@ -121,6 +124,9 @@ module "tools_cluster_infrastructure" {
   variable_set_ids = [
     local.aws_credentials["tools"],
   ]
+
+  run_trigger_source_workspaces = ["cluster-init-concourse"]
+  auto_apply_run_trigger        = true
 }
 
 module "tools_cluster_services" {
@@ -159,6 +165,8 @@ module "tools_cluster_services" {
     "variables/concourse/cluster-services.tfvars",
   ]
 
+  run_trigger_source_workspaces = ["cluster-infrastructure-concourse"]
+  auto_apply_run_trigger        = true
 }
 
 module "concourse_concourse" {
@@ -196,4 +204,7 @@ module "concourse_concourse" {
     "variables/concourse/common.tfvars",
     "variables/concourse/concourse.tfvars",
   ]
+
+  run_trigger_source_workspaces = ["cluster-services-concourse"]
+  auto_apply_run_trigger        = true
 }
