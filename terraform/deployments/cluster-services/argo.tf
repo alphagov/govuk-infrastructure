@@ -87,6 +87,13 @@ resource "helm_release" "argo_cd" {
       }
     }
 
+    redis = {
+      image = {
+        repository = "ecr-public.aws.com/docker/library/redis"
+        tag        = "8.2.12-alpine"
+      }
+    }
+
     configs = {
       cm = {
         url = "https://${local.argo_host}"
