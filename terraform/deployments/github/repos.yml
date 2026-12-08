@@ -1109,31 +1109,13 @@ repos:
     archived: true
 
   govuk-ai-accelerator-tooling:
-    # standard security checks are disabled as not configured for a private repo
-    can_be_deployed: false
-    visibility: private
-    push_allowances:
-      - "alphagov/gov-uk-ai-accelerator-alpha-team"
-      - "alphagov/gov-uk-production-admin"
-      - "alphagov/gov-uk-production-deploy"
+    archived: true
 
   govuk-ai-accelerator-tw-accelerator:
-    # standard security checks are disabled as not configured for a private repo
-    can_be_deployed: false
-    visibility: private
-    push_allowances:
-      - "alphagov/gov-uk-ai-accelerator-alpha-team"
-      - "alphagov/gov-uk-production-admin"
-      - "alphagov/gov-uk-production-deploy"
+    archived: true
 
   govuk-ai-accelerator-generator-e2e-testing-framework:
-    # standard security checks are disabled as not configured for a private repo
-    can_be_deployed: false
-    visibility: private
-    push_allowances:
-      - "alphagov/gov-uk-ai-accelerator-alpha-team"
-      - "alphagov/gov-uk-production-admin"
-      - "alphagov/gov-uk-production-deploy"
+    archived: true
 
   govuk-information-model:
     # standard security checks are disabled as not configured for a private repo
