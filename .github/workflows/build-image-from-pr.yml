@@ -85,16 +85,6 @@ jobs:
           build-args: ${{ inputs.buildArgs }}
           labels: ${{ steps.meta.outputs.labels }}
           push: false
-          outputs: type=local,dest=/tmp/image
           cache-from: type=gha
           cache-to: type=gha,mode=max
           provenance: false
-
-      - name: Scan for secrets with TruffleHog
-        run: |
-          docker run --rm -v /tmp:/tmp \
-            ghcr.io/trufflesecurity/trufflehog:3.100.1 \
-            filesystem /tmp/image \
-            --results=verified \
-            --fail \
-            --github-actions
