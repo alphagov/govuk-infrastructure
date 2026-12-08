@@ -17,3 +17,12 @@ output "eks_control_plane_subnet_ids" {
   value       = [for subnet in aws_subnet.eks_control_plane : subnet.id]
   description = "Ids of each EKS control plane subnet"
 }
+
+output "concourse_database_subnet_ids" {
+  value       = [for subnet in aws_subnet.concourse_db : subnet.id]
+  description = "Ids of each Concourse database subnet"
+}
+
+output "concourse_database_security_group_id" {
+  value = aws_security_group.concourse_db.id
+}

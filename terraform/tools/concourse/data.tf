@@ -3,3 +3,8 @@ data "tfe_outputs" "cluster_init" {
   workspace    = "cluster-init-concourse"
 }
 
+data "tfe_outputs" "networking" {
+  organization = "govuk"
+  workspace = "networking-concourse"
+}
+
