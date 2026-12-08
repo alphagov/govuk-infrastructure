@@ -171,7 +171,7 @@ jobs:
           secrets: ${{ secrets.BUILD_SECRETS }}
           pull: true
           push: false
-          outputs: type=local,dest=/tmp/image
+          outputs: type=docker,dest=/tmp/image.tar
           platforms: ${{ env.IMAGE_PLATFORM }}
           tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha,scope=${{ inputs.imageName }}-arm64
@@ -180,7 +180,7 @@ jobs:
         run: |
           docker run --rm -v /tmp:/tmp \
             ghcr.io/trufflesecurity/trufflehog:3.100.1 \
-            filesystem /tmp/image \
+            docker --image file:///tmp/image.tar \
             --results=verified \
             --fail \
             --github-actions

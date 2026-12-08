@@ -85,7 +85,7 @@ jobs:
           build-args: ${{ inputs.buildArgs }}
           labels: ${{ steps.meta.outputs.labels }}
           push: false
-          outputs: type=local,dest=/tmp/image
+          outputs: type=docker,dest=/tmp/image.tar
           cache-from: type=gha
           cache-to: type=gha,mode=max
           provenance: false
@@ -94,7 +94,7 @@ jobs:
         run: |
           docker run --rm -v /tmp:/tmp \
             ghcr.io/trufflesecurity/trufflehog:3.100.1 \
-            filesystem /tmp/image \
+            docker --image file:///tmp/image.tar \
             --results=verified \
             --fail \
             --github-actions
