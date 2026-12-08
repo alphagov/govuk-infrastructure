@@ -1,0 +1,13 @@
+resource "aws_security_group" "concourse_db" {
+  name        = "${var.environment_name}-concourse-db"
+  description = "SG covering what can ingress and egress for the Concourse database in ${var.environment_name} environment"
+  vpc_id      = aws_vpc.vpc.id
+
+  # private subnets to database on 5432
+  ingress {
+    from_port   = 5432
+    to_port     = 5432
+    protocol    = "tcp"
+    cidr_blocks = local.subnets_config.private
+  }
+}
