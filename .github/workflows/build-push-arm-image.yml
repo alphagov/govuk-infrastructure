@@ -97,7 +97,7 @@ jobs:
       packages: write
     outputs:
       imageTag: ${{ steps.meta.outputs.version }}
-      imageDigest: ${{ steps.build-image.outputs.digest }}
+      imageDigest: ${{ steps.push-image.outputs.digest }}
       imageRef: ${{ steps.image-ref.outputs.value }}
     env:
       IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/govuk/${{ inputs.imageName }}
@@ -106,6 +106,7 @@ jobs:
       - uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
         with:
           version: v29.9.3
+          set-host: true
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -160,7 +161,7 @@ jobs:
             type=raw,priority=400,value=${{ steps.local-head.outputs.sha }},enable=${{ steps.ref-type.outputs.is_tag != 'true' }}
             ${{ inputs.additionalTags }}
 
-      - name: Build and push ARM image
+      - name: Build ARM image
         id: build-image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -170,6 +171,32 @@ jobs:
           build-args: ${{ inputs.buildArgs }}
           secrets: ${{ secrets.BUILD_SECRETS }}
           pull: true
+          push: false
+          load: true
+          platforms: ${{ env.IMAGE_PLATFORM }}
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha,scope=${{ inputs.imageName }}-arm64
+
+      - name: Scan for secrets with TruffleHog
+        run: |
+          docker run --rm \
+            -v "${DOCKER_HOST:7}:/var/run/docker.sock:ro" \
+            ghcr.io/trufflesecurity/trufflehog:3.100.1 \
+            docker --image=docker://${{ env.IMAGE_NAME }}@${{ steps.build-image.outputs.digest }} \
+            --results=verified \
+            --fail \
+            --github-actions
+
+      - name: Push ARM image
+        id: push-image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfilePath }}
+          target: ${{ inputs.target }}
+          build-args: ${{ inputs.buildArgs }}
+          secrets: ${{ secrets.BUILD_SECRETS }}
+          pull: false
           push: true
           platforms: ${{ env.IMAGE_PLATFORM }}
           tags: ${{ steps.meta.outputs.tags }}
@@ -191,14 +218,14 @@ jobs:
       - name: Sign image
         if: ${{ inputs.signImage }}
         env:
-          DIGEST: ${{ steps.build-image.outputs.digest }}
+          DIGEST: ${{ steps.push-image.outputs.digest }}
         run: |
           cosign sign --recursive --yes "${IMAGE_NAME}@${DIGEST}"
 
       - name: Write build summary
         if: ${{ inputs.writeSummary }}
         env:
-          DIGEST: ${{ steps.build-image.outputs.digest }}
+          DIGEST: ${{ steps.push-image.outputs.digest }}
           IMAGE_TAG: ${{ steps.meta.outputs.version }}
         run: |
           {
