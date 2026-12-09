@@ -123,7 +123,7 @@ func (h *Handler) HandleRequest(ctx context.Context, event Event) (Response, err
 
 	// 3. Reconcile users and manage staged secret lifecycle
 	cloneUsername := targetUsername + cloneSuffix
-	status, cloneStatus, secretSync, err := h.reconcilePermissiveUsers(
+	status, cloneStatus, secretSync, err := h.reconcileDatabaseUsers(
 		ctx,
 		conn,
 		masterCreds,
@@ -144,7 +144,7 @@ func (h *Handler) HandleRequest(ctx context.Context, event Event) (Response, err
 	}, nil
 }
 
-func (h *Handler) reconcilePermissiveUsers(
+func (h *Handler) reconcileDatabaseUsers(
 	ctx context.Context,
 	conn *pgx.Conn,
 	masterCreds RDSSecret,
@@ -173,14 +173,13 @@ func (h *Handler) reconcilePermissiveUsers(
 		}
 	}()
 
-	// Acquire advisory locks in deterministic order to avoid deadlocks across concurrent runs
+	// Acquire 64-bit advisory locks in deterministic order to avoid deadlocks across concurrent runs
 	for _, lockKey := range []string{username, cloneUsername} {
-		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext($1))", lockKey); err != nil {
+		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", lockKey); err != nil {
 			return "", "", "", fmt.Errorf("failed to acquire advisory lock for %s: %w", lockKey, err)
 		}
 	}
 
-	// Handle primary user: create with random password if missing, otherwise reset permissions
 	exists, err := roleExists(ctx, tx, username)
 	if err != nil {
 		return "", "", "", err
@@ -188,38 +187,66 @@ func (h *Handler) reconcilePermissiveUsers(
 
 	secretSync = "unchanged"
 
+	buildUserSecret := func(password string) RDSSecret {
+		return RDSSecret{
+			Engine:               masterCreds.Engine,
+			Username:             username,
+			Password:             password,
+			Host:                 masterCreds.Host,
+			Port:                 masterCreds.Port,
+			DBName:               masterCreds.DBName,
+			DBInstanceIdentifier: masterCreds.DBInstanceIdentifier,
+		}
+	}
+
 	if !exists {
 		newPassword, err := generateAlphanumericPassword(passwordLength)
 		if err != nil {
 			return "", "", "", fmt.Errorf("failed to generate random password: %w", err)
 		}
 		quotedIdent := pgx.Identifier{username}.Sanitize()
-		ddl := fmt.Sprintf("CREATE ROLE %s WITH LOGIN SUPERUSER CREATEDB CREATEROLE PASSWORD '%s'", quotedIdent, newPassword)
+		ddl := fmt.Sprintf(
+			"CREATE ROLE %s WITH LOGIN NOSUPERUSER CREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '%s'",
+			quotedIdent,
+			newPassword,
+		)
 		if _, err := tx.Exec(ctx, ddl); err != nil {
 			return "", "", "", fmt.Errorf("failed to create role %s: %w", username, err)
 		}
 		primaryAction = "created"
 
-		userCreds := RDSSecret{
-			Engine:               masterCreds.Engine,
-			Username:             username,
-			Password:             newPassword,
-			Host:                 masterCreds.Host,
-			Port:                 masterCreds.Port,
-			DBName:               masterCreds.DBName,
-			DBInstanceIdentifier: masterCreds.DBInstanceIdentifier,
-		}
-
 		// Stage secret as AWSPENDING while the DB transaction remains open
-		pendingVersionID, prevCurrentVersionID, err = h.stagePendingSecret(ctx, userSecretARN, userCreds)
+		pendingVersionID, prevCurrentVersionID, err = h.stagePendingSecret(ctx, userSecretARN, buildUserSecret(newPassword))
 		if err != nil {
 			return "", "", "", err
 		}
 	} else {
-		if err := resetPermissivePermissions(ctx, tx, username); err != nil {
+		needsSecretSync, err := h.needsSecretRecovery(ctx, userSecretARN, username)
+		if err != nil {
 			return "", "", "", err
 		}
-		primaryAction = "permissions_reset"
+
+		if needsSecretSync {
+			newPassword, err := generateAlphanumericPassword(passwordLength)
+			if err != nil {
+				return "", "", "", fmt.Errorf("failed to generate random password: %w", err)
+			}
+			if err := resetRolePermissionsWithPassword(ctx, tx, username, newPassword); err != nil {
+				return "", "", "", err
+			}
+			primaryAction = "recovered_credentials"
+
+			// Replaces any orphaned AWSPENDING version and stages the synchronized password
+			pendingVersionID, prevCurrentVersionID, err = h.stagePendingSecret(ctx, userSecretARN, buildUserSecret(newPassword))
+			if err != nil {
+				return "", "", "", err
+			}
+		} else {
+			if err := resetRolePermissions(ctx, tx, username); err != nil {
+				return "", "", "", err
+			}
+			primaryAction = "permissions_reset"
+		}
 	}
 
 	// Handle clone user: reset permissions ONLY if it already exists
@@ -230,7 +257,7 @@ func (h *Handler) reconcilePermissiveUsers(
 
 	cloneAction = "not_found"
 	if cloneExists {
-		if err := resetPermissivePermissions(ctx, tx, cloneUsername); err != nil {
+		if err := resetRolePermissions(ctx, tx, cloneUsername); err != nil {
 			return "", "", "", err
 		}
 		cloneAction = "permissions_reset"
@@ -255,6 +282,52 @@ func (h *Handler) reconcilePermissiveUsers(
 	}
 
 	return primaryAction, cloneAction, secretSync, nil
+}
+
+// needsSecretRecovery returns true if UserSecretARN lacks a valid AWSCURRENT payload
+// or has a leftover AWSPENDING stage from an incomplete prior run.
+func (h *Handler) needsSecretRecovery(ctx context.Context, secretARN, expectedUsername string) (bool, error) {
+	desc, err := h.smClient.DescribeSecret(ctx, &secretsmanager.DescribeSecretInput{
+		SecretId: aws.String(secretARN),
+	})
+	if err != nil {
+		return false, fmt.Errorf("failed to describe UserSecretARN: %w", err)
+	}
+
+	hasCurrent := false
+	for _, stages := range desc.VersionIdsToStages {
+		for _, stage := range stages {
+			if stage == stagePending {
+				// Prior run left an unpromoted/uncleaned AWSPENDING version behind
+				return true, nil
+			}
+			if stage == stageCurrent {
+				hasCurrent = true
+			}
+		}
+	}
+
+	if !hasCurrent {
+		return true, nil
+	}
+
+	currentOut, err := h.smClient.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{
+		SecretId:     aws.String(secretARN),
+		VersionStage: aws.String(stageCurrent),
+	})
+	if err != nil {
+		return false, fmt.Errorf("failed to read %s from UserSecretARN: %w", stageCurrent, err)
+	}
+	if currentOut.SecretString == nil {
+		return true, nil
+	}
+
+	var creds RDSSecret
+	if err := json.Unmarshal([]byte(*currentOut.SecretString), &creds); err != nil {
+		return true, nil
+	}
+
+	return creds.Username != expectedUsername || creds.Password == "", nil
 }
 
 // stagePendingSecret inspects existing stages, clears any orphaned AWSPENDING label,
@@ -306,76 +379,4 @@ func (h *Handler) promotePendingSecret(ctx context.Context, secretARN, newVersio
 	updateCurrentInput := &secretsmanager.UpdateSecretVersionStageInput{
 		SecretId:        aws.String(secretARN),
 		VersionStage:    aws.String(stageCurrent),
-		MoveToVersionId: aws.String(newVersionID),
-	}
-	if prevCurrentVersionID != "" && prevCurrentVersionID != newVersionID {
-		updateCurrentInput.RemoveFromVersionId = aws.String(prevCurrentVersionID)
-	}
-
-	if _, err := h.smClient.UpdateSecretVersionStage(ctx, updateCurrentInput); err != nil {
-		return fmt.Errorf("failed to move %s to version %s: %w", stageCurrent, newVersionID, err)
-	}
-
-	// Clean up the AWSPENDING label now that AWSCURRENT is active
-	if err := h.removePendingSecretVersion(ctx, secretARN, newVersionID); err != nil {
-		return fmt.Errorf("promoted %s, but failed to remove %s label: %w", stageCurrent, stagePending, err)
-	}
-
-	return nil
-}
-
-// removePendingSecretVersion strips the AWSPENDING staging label from a version.
-// Secrets Manager automatically deletes versions with zero staging labels, leaving the secret itself intact.
-func (h *Handler) removePendingSecretVersion(ctx context.Context, secretARN, versionID string) error {
-	_, err := h.smClient.UpdateSecretVersionStage(ctx, &secretsmanager.UpdateSecretVersionStageInput{
-		SecretId:            aws.String(secretARN),
-		VersionStage:        aws.String(stagePending),
-		RemoveFromVersionId: aws.String(versionID),
-	})
-	return err
-}
-
-func roleExists(ctx context.Context, tx pgx.Tx, roleName string) (bool, error) {
-	var exists bool
-	err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = $1)", roleName).Scan(&exists)
-	if err != nil {
-		return false, fmt.Errorf("failed to check existing role %s: %w", roleName, err)
-	}
-	return exists, nil
-}
-
-func resetPermissivePermissions(ctx context.Context, tx pgx.Tx, roleName string) error {
-	quotedIdent := pgx.Identifier{roleName}.Sanitize()
-	ddl := fmt.Sprintf("ALTER ROLE %s WITH LOGIN SUPERUSER CREATEDB CREATEROLE", quotedIdent)
-	if _, err := tx.Exec(ctx, ddl); err != nil {
-		return fmt.Errorf("failed to reset permissions for role %s: %w", roleName, err)
-	}
-	return nil
-}
-
-func generateAlphanumericPassword(length int) (string, error) {
-	result := make([]byte, length)
-	charsetLen := big.NewInt(int64(len(alphanumeric)))
-
-	for i := 0; i < length; i++ {
-		idx, err := rand.Int(rand.Reader, charsetLen)
-		if err != nil {
-			return "", err
-		}
-		result[i] = alphanumeric[idx.Int64()]
-	}
-	return string(result), nil
-}
-
-func main() {
-	cfg, err := config.LoadDefaultConfig(context.Background())
-	if err != nil {
-		panic(fmt.Sprintf("unable to load AWS SDK config: %v", err))
-	}
-
-	h := &Handler{
-		smClient: secretsmanager.NewFromConfig(cfg),
-	}
-
-	lambda.Start(h.HandleRequest)
-}
+		MoveToVersionId
