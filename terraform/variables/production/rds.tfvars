@@ -29,11 +29,15 @@ databases = {
     engine         = "postgres"
     engine_version = "14"
     engine_params = {
-      log_min_duration_statement = { value = 10000 }
-      log_statement              = { value = "ddl" }
-      deadlock_timeout           = { value = 2500 }
-      log_lock_waits             = { value = 1 }
-      password_encryption        = { value = "md5" }
+      log_min_duration_statement      = { value = 10000 }
+      log_statement                   = { value = "ddl" }
+      deadlock_timeout                = { value = 2500 }
+      log_lock_waits                  = { value = 1 }
+      password_encryption             = { value = "md5" }
+      "rds.logical_replication"       = { value = 1, apply_method = "pending-reboot" }
+      max_wal_senders                 = { value = 35, apply_method = "pending-reboot" }
+      max_logical_replication_workers = { value = 20, apply_method = "pending-reboot" }
+      max_worker_processes            = { value = 40, apply_method = "pending-reboot" }
     }
     engine_params_family         = "postgres14"
     name                         = "authenticating-proxy"
@@ -168,10 +172,14 @@ databases = {
     engine         = "postgres"
     engine_version = "14"
     engine_params = {
-      log_min_duration_statement = { value = 10000 }
-      log_statement              = { value = "ddl" }
-      deadlock_timeout           = { value = 2500 }
-      log_lock_waits             = { value = 1 }
+      log_min_duration_statement      = { value = 10000 }
+      log_statement                   = { value = "ddl" }
+      deadlock_timeout                = { value = 2500 }
+      log_lock_waits                  = { value = 1 }
+      "rds.logical_replication"       = { value = 1, apply_method = "pending-reboot" }
+      max_wal_senders                 = { value = 35, apply_method = "pending-reboot" }
+      max_logical_replication_workers = { value = 20, apply_method = "pending-reboot" }
+      max_worker_processes            = { value = 40, apply_method = "pending-reboot" }
     }
     engine_params_family         = "postgres14"
     name                         = "content-store"
@@ -207,10 +215,14 @@ databases = {
     engine         = "postgres"
     engine_version = "14"
     engine_params = {
-      log_min_duration_statement = { value = 10000 }
-      log_statement              = { value = "ddl" }
-      deadlock_timeout           = { value = 2500 }
-      log_lock_waits             = { value = 1 }
+      log_min_duration_statement      = { value = 10000 }
+      log_statement                   = { value = "ddl" }
+      deadlock_timeout                = { value = 2500 }
+      log_lock_waits                  = { value = 1 }
+      "rds.logical_replication"       = { value = 1, apply_method = "pending-reboot" }
+      max_wal_senders                 = { value = 35, apply_method = "pending-reboot" }
+      max_logical_replication_workers = { value = 20, apply_method = "pending-reboot" }
+      max_worker_processes            = { value = 40, apply_method = "pending-reboot" }
     }
     engine_params_family         = "postgres14"
     name                         = "draft-content-store"
@@ -267,10 +279,14 @@ databases = {
     engine         = "postgres"
     engine_version = "14"
     engine_params = {
-      log_min_duration_statement = { value = 10000 }
-      log_statement              = { value = "ddl" }
-      deadlock_timeout           = { value = 2500 }
-      log_lock_waits             = { value = 1 }
+      log_min_duration_statement      = { value = 10000 }
+      log_statement                   = { value = "ddl" }
+      deadlock_timeout                = { value = 2500 }
+      log_lock_waits                  = { value = 1 }
+      "rds.logical_replication"       = { value = 1, apply_method = "pending-reboot" }
+      max_wal_senders                 = { value = 35, apply_method = "pending-reboot" }
+      max_logical_replication_workers = { value = 20, apply_method = "pending-reboot" }
+      max_worker_processes            = { value = 40, apply_method = "pending-reboot" }
     }
     engine_params_family         = "postgres14"
     name                         = "link-checker-api"
@@ -470,10 +486,14 @@ databases = {
     engine         = "postgres"
     engine_version = "14"
     engine_params = {
-      log_min_duration_statement = { value = 10000 }
-      log_statement              = { value = "ddl" }
-      deadlock_timeout           = { value = 2500 }
-      log_lock_waits             = { value = 1 }
+      log_min_duration_statement      = { value = 10000 }
+      log_statement                   = { value = "ddl" }
+      deadlock_timeout                = { value = 2500 }
+      log_lock_waits                  = { value = 1 }
+      "rds.logical_replication"       = { value = 1, apply_method = "pending-reboot" }
+      max_wal_senders                 = { value = 35, apply_method = "pending-reboot" }
+      max_logical_replication_workers = { value = 20, apply_method = "pending-reboot" }
+      max_worker_processes            = { value = 40, apply_method = "pending-reboot" }
     }
     engine_params_family         = "postgres14"
     name                         = "support-api"
@@ -488,10 +508,14 @@ databases = {
     engine         = "postgres"
     engine_version = "14"
     engine_params = {
-      log_min_duration_statement = { value = 10000 }
-      log_statement              = { value = "ddl" }
-      deadlock_timeout           = { value = 2500 }
-      log_lock_waits             = { value = 1 }
+      log_min_duration_statement      = { value = 10000 }
+      log_statement                   = { value = "ddl" }
+      deadlock_timeout                = { value = 2500 }
+      log_lock_waits                  = { value = 1 }
+      "rds.logical_replication"       = { value = 1, apply_method = "pending-reboot" }
+      max_wal_senders                 = { value = 35, apply_method = "pending-reboot" }
+      max_logical_replication_workers = { value = 20, apply_method = "pending-reboot" }
+      max_worker_processes            = { value = 40, apply_method = "pending-reboot" }
     }
     engine_params_family         = "postgres14"
     name                         = "transition"
