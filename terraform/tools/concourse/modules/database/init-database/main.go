@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"net"
 	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/aws/aws-lambda-go/lambda"
@@ -31,7 +33,29 @@ const (
 // Event matches the incoming Lambda JSON payload.
 type Event struct {
 	MasterSecretARN string `json:"masterSecretARN"`
-	UserSecretARN   string `json:"UserSecretARN"`
+	UserSecretARN   string `json:"userSecretARN"`
+}
+
+// UnmarshalJSON accepts both camelCase and PascalCase secret ARN keys.
+func (e *Event) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		MasterSecretARN       string `json:"masterSecretARN"`
+		MasterSecretARNPascal string `json:"MasterSecretARN"`
+		UserSecretARN         string `json:"userSecretARN"`
+		UserSecretARNPascal   string `json:"UserSecretARN"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	e.MasterSecretARN = raw.MasterSecretARN
+	if e.MasterSecretARN == "" {
+		e.MasterSecretARN = raw.MasterSecretARNPascal
+	}
+	e.UserSecretARN = raw.UserSecretARN
+	if e.UserSecretARN == "" {
+		e.UserSecretARN = raw.UserSecretARNPascal
+	}
+	return nil
 }
 
 // Response provides status feedback for both roles and the user secret.
@@ -72,7 +96,7 @@ func (h *Handler) HandleRequest(ctx context.Context, event Event) (Response, err
 		return Response{}, fmt.Errorf("masterSecretARN is required")
 	}
 	if event.UserSecretARN == "" {
-		return Response{}, fmt.Errorf("UserSecretARN is required")
+		return Response{}, fmt.Errorf("userSecretARN is required")
 	}
 
 	// 1. Fetch master credentials from Secrets Manager
@@ -110,7 +134,7 @@ func (h *Handler) HandleRequest(ctx context.Context, event Event) (Response, err
 	connURL := &url.URL{
 		Scheme:   "postgres",
 		User:     url.UserPassword(masterCreds.Username, masterCreds.Password),
-		Host:     fmt.Sprintf("%s:%d", masterCreds.Host, masterCreds.Port),
+		Host:     net.JoinHostPort(masterCreds.Host, strconv.Itoa(masterCreds.Port)),
 		Path:     masterCreds.DBName,
 		RawQuery: "sslmode=" + sslMode,
 	}
@@ -152,6 +176,20 @@ func (h *Handler) reconcileDatabaseUsers(
 	username string,
 	cloneUsername string,
 ) (primaryAction string, cloneAction string, secretSync string, retErr error) {
+	// Acquire session-level 64-bit advisory locks in deterministic order so locks are held
+	// across both the database commit and the Secrets Manager AWSPENDING -> AWSCURRENT promotion.
+	for _, lockKey := range []string{username, cloneUsername} {
+		if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock(hashtextextended($1, 0))", lockKey); err != nil {
+			return "", "", "", fmt.Errorf("failed to acquire advisory lock for %s: %w", lockKey, err)
+		}
+		key := lockKey
+		defer func() {
+			unlockCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			defer cancel()
+			_, _ = conn.Exec(unlockCtx, "SELECT pg_advisory_unlock(hashtextextended($1, 0))", key)
+		}()
+	}
+
 	tx, err := conn.Begin(ctx)
 	if err != nil {
 		return "", "", "", fmt.Errorf("failed to start transaction: %w", err)
@@ -172,13 +210,6 @@ func (h *Handler) reconcileDatabaseUsers(
 			}
 		}
 	}()
-
-	// Acquire 64-bit advisory locks in deterministic order to avoid deadlocks across concurrent runs
-	for _, lockKey := range []string{username, cloneUsername} {
-		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", lockKey); err != nil {
-			return "", "", "", fmt.Errorf("failed to acquire advisory lock for %s: %w", lockKey, err)
-		}
-	}
 
 	exists, err := roleExists(ctx, tx, username)
 	if err != nil {
@@ -206,7 +237,7 @@ func (h *Handler) reconcileDatabaseUsers(
 		}
 		quotedIdent := pgx.Identifier{username}.Sanitize()
 		ddl := fmt.Sprintf(
-			"CREATE ROLE %s WITH LOGIN NOSUPERUSER CREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '%s'",
+			"CREATE ROLE %s WITH LOGIN INHERIT NOSUPERUSER CREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '%s'",
 			quotedIdent,
 			newPassword,
 		)
@@ -221,7 +252,7 @@ func (h *Handler) reconcileDatabaseUsers(
 			return "", "", "", err
 		}
 	} else {
-		needsSecretSync, err := h.needsSecretRecovery(ctx, userSecretARN, username)
+		needsSecretSync, err := h.needsSecretRecovery(ctx, userSecretARN, username, masterCreds.Host, masterCreds.Port)
 		if err != nil {
 			return "", "", "", err
 		}
@@ -249,7 +280,7 @@ func (h *Handler) reconcileDatabaseUsers(
 		}
 	}
 
-	// Handle clone user: reset permissions ONLY if it already exists
+	// Handle clone user: reset permissions and grant primary role inheritance ONLY if it already exists
 	cloneExists, err := roleExists(ctx, tx, cloneUsername)
 	if err != nil {
 		return "", "", "", err
@@ -260,7 +291,10 @@ func (h *Handler) reconcileDatabaseUsers(
 		if err := resetRolePermissions(ctx, tx, cloneUsername); err != nil {
 			return "", "", "", err
 		}
-		cloneAction = "permissions_reset"
+		if err := grantRoleInheritance(ctx, tx, username, cloneUsername); err != nil {
+			return "", "", "", err
+		}
+		cloneAction = "permissions_and_membership_reset"
 	}
 
 	// Commit DB transaction first
@@ -284,14 +318,14 @@ func (h *Handler) reconcileDatabaseUsers(
 	return primaryAction, cloneAction, secretSync, nil
 }
 
-// needsSecretRecovery returns true if UserSecretARN lacks a valid AWSCURRENT payload
-// or has a leftover AWSPENDING stage from an incomplete prior run.
-func (h *Handler) needsSecretRecovery(ctx context.Context, secretARN, expectedUsername string) (bool, error) {
+// needsSecretRecovery returns true if UserSecretARN lacks a valid AWSCURRENT payload,
+// has stale endpoint metadata, or has a leftover AWSPENDING stage from an incomplete prior run.
+func (h *Handler) needsSecretRecovery(ctx context.Context, secretARN, expectedUsername, expectedHost string, expectedPort int) (bool, error) {
 	desc, err := h.smClient.DescribeSecret(ctx, &secretsmanager.DescribeSecretInput{
 		SecretId: aws.String(secretARN),
 	})
 	if err != nil {
-		return false, fmt.Errorf("failed to describe UserSecretARN: %w", err)
+		return false, fmt.Errorf("failed to describe userSecretARN: %w", err)
 	}
 
 	hasCurrent := false
@@ -316,7 +350,7 @@ func (h *Handler) needsSecretRecovery(ctx context.Context, secretARN, expectedUs
 		VersionStage: aws.String(stageCurrent),
 	})
 	if err != nil {
-		return false, fmt.Errorf("failed to read %s from UserSecretARN: %w", stageCurrent, err)
+		return false, fmt.Errorf("failed to read %s from userSecretARN: %w", stageCurrent, err)
 	}
 	if currentOut.SecretString == nil {
 		return true, nil
@@ -327,7 +361,10 @@ func (h *Handler) needsSecretRecovery(ctx context.Context, secretARN, expectedUs
 		return true, nil
 	}
 
-	return creds.Username != expectedUsername || creds.Password == "", nil
+	return creds.Username != expectedUsername ||
+		creds.Password == "" ||
+		creds.Host != expectedHost ||
+		creds.Port != expectedPort, nil
 }
 
 // stagePendingSecret inspects existing stages, clears any orphaned AWSPENDING label,
@@ -337,7 +374,7 @@ func (h *Handler) stagePendingSecret(ctx context.Context, secretARN string, cred
 		SecretId: aws.String(secretARN),
 	})
 	if err != nil {
-		return "", "", fmt.Errorf("failed to describe UserSecretARN: %w", err)
+		return "", "", fmt.Errorf("failed to describe userSecretARN: %w", err)
 	}
 
 	var prevCurrentVersionID string
@@ -420,7 +457,7 @@ func roleExists(ctx context.Context, tx pgx.Tx, roleName string) (bool, error) {
 func resetRolePermissions(ctx context.Context, tx pgx.Tx, roleName string) error {
 	quotedIdent := pgx.Identifier{roleName}.Sanitize()
 	ddl := fmt.Sprintf(
-		"ALTER ROLE %s WITH LOGIN NOSUPERUSER CREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS",
+		"ALTER ROLE %s WITH LOGIN INHERIT NOSUPERUSER CREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS",
 		quotedIdent,
 	)
 	if _, err := tx.Exec(ctx, ddl); err != nil {
@@ -432,12 +469,22 @@ func resetRolePermissions(ctx context.Context, tx pgx.Tx, roleName string) error
 func resetRolePermissionsWithPassword(ctx context.Context, tx pgx.Tx, roleName, password string) error {
 	quotedIdent := pgx.Identifier{roleName}.Sanitize()
 	ddl := fmt.Sprintf(
-		"ALTER ROLE %s WITH LOGIN NOSUPERUSER CREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '%s'",
+		"ALTER ROLE %s WITH LOGIN INHERIT NOSUPERUSER CREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '%s'",
 		quotedIdent,
 		password,
 	)
 	if _, err := tx.Exec(ctx, ddl); err != nil {
 		return fmt.Errorf("failed to reset permissions and password for role %s: %w", roleName, err)
+	}
+	return nil
+}
+
+func grantRoleInheritance(ctx context.Context, tx pgx.Tx, parentRole, memberRole string) error {
+	quotedParent := pgx.Identifier{parentRole}.Sanitize()
+	quotedMember := pgx.Identifier{memberRole}.Sanitize()
+	ddl := fmt.Sprintf("GRANT %s TO %s", quotedParent, quotedMember)
+	if _, err := tx.Exec(ctx, ddl); err != nil {
+		return fmt.Errorf("failed to grant role %s to %s: %w", parentRole, memberRole, err)
 	}
 	return nil
 }
