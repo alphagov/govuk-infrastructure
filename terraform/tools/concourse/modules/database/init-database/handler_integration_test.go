@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/url"
 	"strconv"
 	"sync"
@@ -67,6 +68,25 @@ func (f *fakeSecretsManager) seedSecret(arn, value string) {
 	f.secrets[arn] = s
 	f.transitions[arn] = nil
 	f.putCalls[arn] = 0
+}
+
+func (f *fakeSecretsManager) seedPendingVersion(arn, value string) string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	sec, ok := f.secrets[arn]
+	if !ok {
+		sec = &fakeSecret{
+			versions: make(map[string]string),
+			stages:   make(map[string][]string),
+		}
+		f.secrets[arn] = sec
+	}
+
+	vID := uuid.NewString()
+	sec.versions[vID] = value
+	sec.stages[vID] = []string{stagePending}
+	return vID
 }
 
 func (f *fakeSecretsManager) GetSecretValue(_ context.Context, params *secretsmanager.GetSecretValueInput, _ ...func(*secretsmanager.Options)) (*secretsmanager.GetSecretValueOutput, error) {
@@ -236,10 +256,13 @@ func containsString(slice []string, target string) bool {
 // --- Integration Suite ---
 
 type rolePermissions struct {
-	CanLogin   bool
-	Superuser  bool
-	CreateDB   bool
-	CreateRole bool
+	CanLogin    bool
+	Inherit     bool
+	Superuser   bool
+	CreateDB    bool
+	CreateRole  bool
+	Replication bool
+	BypassRLS   bool
 }
 
 var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
@@ -249,7 +272,18 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 		masterUser      = "postgres"
 		masterPassword  = "test-master-pass"
 		masterDB        = "postgres"
+		testManagedDB   = "concourse_test_db"
 	)
+
+	expectedManagedPerms := rolePermissions{
+		CanLogin:    true,
+		Inherit:     true,
+		Superuser:   false,
+		CreateDB:    true,
+		CreateRole:  false,
+		Replication: false,
+		BypassRLS:   false,
+	}
 
 	var (
 		ctx         context.Context
@@ -261,24 +295,36 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 		handler     *Handler
 	)
 
-	connectAs := func(username, password string) (*pgx.Conn, error) {
+	connectAsDB := func(dbName, username, password string) (*pgx.Conn, error) {
 		u := &url.URL{
 			Scheme:   "postgres",
 			User:     url.UserPassword(username, password),
-			Host:     fmt.Sprintf("%s:%d", dbHost, dbPort),
-			Path:     masterDB,
+			Host:     net.JoinHostPort(dbHost, strconv.Itoa(dbPort)),
+			Path:     dbName,
 			RawQuery: "sslmode=disable",
 		}
 		return pgx.Connect(ctx, u.String())
 	}
 
+	connectAs := func(username, password string) (*pgx.Conn, error) {
+		return connectAsDB(masterDB, username, password)
+	}
+
 	getRolePermissions := func(roleName string) rolePermissions {
 		var perms rolePermissions
 		err := adminConn.QueryRow(ctx, `
-			SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole
+			SELECT rolcanlogin, rolinherit, rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls
 			FROM pg_catalog.pg_roles
 			WHERE rolname = $1
-		`, roleName).Scan(&perms.CanLogin, &perms.Superuser, &perms.CreateDB, &perms.CreateRole)
+		`, roleName).Scan(
+			&perms.CanLogin,
+			&perms.Inherit,
+			&perms.Superuser,
+			&perms.CreateDB,
+			&perms.CreateRole,
+			&perms.Replication,
+			&perms.BypassRLS,
+		)
 		ExpectWithOffset(1, err).NotTo(HaveOccurred())
 		return perms
 	}
@@ -323,6 +369,10 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 	})
 
 	BeforeEach(func() {
+		// Drop any database owned by target roles before dropping the roles themselves
+		_, err := adminConn.Exec(ctx, fmt.Sprintf("DROP DATABASE IF EXISTS %s", pgx.Identifier{testManagedDB}.Sanitize()))
+		Expect(err).NotTo(HaveOccurred())
+
 		// Drop target roles cleanly before every spec
 		for _, role := range []string{targetUsername, targetUsername + cloneSuffix} {
 			quoted := pgx.Identifier{role}.Sanitize()
@@ -349,13 +399,27 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 		}
 	})
 
+	Context("Event JSON deserialization", func() {
+		It("accepts both PascalCase UserSecretARN and camelCase userSecretARN", func() {
+			var pascalEvent Event
+			Expect(json.Unmarshal([]byte(`{"masterSecretARN":"arn:m","UserSecretARN":"arn:u1"}`), &pascalEvent)).To(Succeed())
+			Expect(pascalEvent.MasterSecretARN).To(Equal("arn:m"))
+			Expect(pascalEvent.UserSecretARN).To(Equal("arn:u1"))
+
+			var camelEvent Event
+			Expect(json.Unmarshal([]byte(`{"masterSecretARN":"arn:m","userSecretARN":"arn:u2"}`), &camelEvent)).To(Succeed())
+			Expect(camelEvent.MasterSecretARN).To(Equal("arn:m"))
+			Expect(camelEvent.UserSecretARN).To(Equal("arn:u2"))
+		})
+	})
+
 	Context("when the concourse-user role does not exist", func() {
 		BeforeEach(func() {
 			// Seed an empty UserSecretARN resource (exists in AWS, no current value yet)
 			fakeSM.seedSecret(userSecretARN, "")
 		})
 
-		It("creates the user with a valid 32-char alphanumeric password and transitions the secret from pending to current", func() {
+		It("creates the user with least-privilege database management attributes and transitions the secret from pending to current", func() {
 			resp, err := handler.HandleRequest(ctx, Event{
 				MasterSecretARN: masterSecretARN,
 				UserSecretARN:   userSecretARN,
@@ -386,7 +450,7 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 			Expect(transitions[2].RemovedFromVersion).To(Equal(stagedVersionID))
 			Expect(transitions[2].SnapshotStagesState[stagedVersionID]).To(ConsistOf("AWSCURRENT"))
 
-			// 2. Fetch the active AWSCURRENT secret and verify password & live DB login
+			// 2. Fetch the active AWSCURRENT secret and verify password & metadata
 			secOut, err := fakeSM.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{
 				SecretId: aws.String(userSecretARN),
 			})
@@ -396,18 +460,22 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 			Expect(json.Unmarshal([]byte(*secOut.SecretString), &storedCreds)).To(Succeed())
 			Expect(storedCreds.Username).To(Equal("concourse-user"))
 			Expect(storedCreds.Password).To(MatchRegexp(`^[a-zA-Z0-9]{32}$`))
+			Expect(storedCreds.Host).To(Equal(dbHost))
+			Expect(storedCreds.Port).To(Equal(dbPort))
 
-			// Verify concourse-user has permissive flags and can actually authenticate with the password
-			Expect(getRolePermissions("concourse-user")).To(Equal(rolePermissions{
-				CanLogin:   true,
-				Superuser:  true,
-				CreateDB:   true,
-				CreateRole: true,
-			}))
+			// 3. Verify concourse-user has least-privilege flags (CREATEDB, NOSUPERUSER, NOCREATEROLE)
+			Expect(getRolePermissions("concourse-user")).To(Equal(expectedManagedPerms))
 
+			// 4. Verify concourse-user can authenticate, create a database, and cannot create roles
 			userConn, err := connectAs(storedCreds.Username, storedCreds.Password)
 			Expect(err).NotTo(HaveOccurred())
-			Expect(userConn.Close(ctx)).To(Succeed())
+			defer userConn.Close(ctx)
+
+			_, err = userConn.Exec(ctx, fmt.Sprintf("CREATE DATABASE %s", pgx.Identifier{testManagedDB}.Sanitize()))
+			Expect(err).NotTo(HaveOccurred())
+
+			_, err = userConn.Exec(ctx, "CREATE ROLE unauthorized_role")
+			Expect(err).To(HaveOccurred())
 		})
 	})
 
@@ -415,23 +483,34 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 		const (
 			existingPrimaryPassword = "existing-primary-password-keep-me"
 			existingClonePassword   = "existing-clone-password-keep-me"
-			initialSecretJSON       = `{"username":"concourse-user","password":"original-secret-value"}`
 		)
 
+		var initialSecretJSON string
+
 		BeforeEach(func() {
-			// Seed UserSecretARN with an existing active value that must remain untouched
+			// Seed UserSecretARN with a valid active secret matching the current cluster endpoint
+			initialBytes, err := json.Marshal(RDSSecret{
+				Engine:   "postgres",
+				Username: targetUsername,
+				Password: existingPrimaryPassword,
+				Host:     dbHost,
+				Port:     dbPort,
+				DBName:   masterDB,
+			})
+			Expect(err).NotTo(HaveOccurred())
+			initialSecretJSON = string(initialBytes)
 			fakeSM.seedSecret(userSecretARN, initialSecretJSON)
 
-			// Pre-create concourse-user with stripped-down permissions (NOSUPERUSER NOCREATEDB NOCREATEROLE)
+			// Pre-create concourse-user with drifted permissions (SUPERUSER, CREATEROLE, NOCREATEDB, NOINHERIT)
 			quotedPrimary := pgx.Identifier{targetUsername}.Sanitize()
-			_, err := adminConn.Exec(ctx, fmt.Sprintf(
-				"CREATE ROLE %s WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '%s'",
+			_, err = adminConn.Exec(ctx, fmt.Sprintf(
+				"CREATE ROLE %s WITH LOGIN NOINHERIT SUPERUSER NOCREATEDB CREATEROLE PASSWORD '%s'",
 				quotedPrimary, existingPrimaryPassword,
 			))
 			Expect(err).NotTo(HaveOccurred())
 		})
 
-		It("resets concourse-user permissions, leaves its password untouched, and does not modify the secret", func() {
+		It("resets concourse-user permissions, leaves its password untouched, and does not modify a healthy secret", func() {
 			resp, err := handler.HandleRequest(ctx, Event{
 				MasterSecretARN: masterSecretARN,
 				UserSecretARN:   userSecretARN,
@@ -441,13 +520,8 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 			Expect(resp.CloneStatus).To(Equal("not_found"))
 			Expect(resp.UserSecretSync).To(Equal("unchanged"))
 
-			// Permissions upgraded to permissive
-			Expect(getRolePermissions("concourse-user")).To(Equal(rolePermissions{
-				CanLogin:   true,
-				Superuser:  true,
-				CreateDB:   true,
-				CreateRole: true,
-			}))
+			// Permissions reconciled to least-privilege CREATEDB without SUPERUSER/CREATEROLE
+			Expect(getRolePermissions(targetUsername)).To(Equal(expectedManagedPerms))
 
 			// Existing password still authenticates
 			userConn, err := connectAs(targetUsername, existingPrimaryPassword)
@@ -465,13 +539,13 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 			Expect(*secOut.SecretString).To(Equal(initialSecretJSON))
 		})
 
-		It("also resets concourse-user_clone permissions and leaves its password untouched when the _clone role exists", func() {
+		It("grants concourse-user role inheritance to concourse-user_clone so _clone has identical privileges over owned databases and tables", func() {
 			cloneRole := targetUsername + cloneSuffix
 			quotedClone := pgx.Identifier{cloneRole}.Sanitize()
 
-			// Pre-create _clone role with stripped-down permissions (even NOLOGIN to prove LOGIN is restored)
+			// Pre-create _clone role with stripped/drifted permissions (NOLOGIN, NOINHERIT, SUPERUSER, NOCREATEDB)
 			_, err := adminConn.Exec(ctx, fmt.Sprintf(
-				"CREATE ROLE %s WITH NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '%s'",
+				"CREATE ROLE %s WITH NOLOGIN NOINHERIT SUPERUSER NOCREATEDB CREATEROLE PASSWORD '%s'",
 				quotedClone, existingClonePassword,
 			))
 			Expect(err).NotTo(HaveOccurred())
@@ -482,37 +556,123 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 			})
 			Expect(err).NotTo(HaveOccurred())
 			Expect(resp.Status).To(Equal("permissions_reset"))
-			Expect(resp.CloneStatus).To(Equal("permissions_reset"))
+			Expect(resp.CloneStatus).To(Equal("permissions_and_membership_reset"))
 			Expect(resp.UserSecretSync).To(Equal("unchanged"))
 
-			// Both primary and _clone roles now have full permissive privileges
-			expectedPerms := rolePermissions{
-				CanLogin:   true,
-				Superuser:  true,
-				CreateDB:   true,
-				CreateRole: true,
-			}
-			Expect(getRolePermissions(targetUsername)).To(Equal(expectedPerms))
-			Expect(getRolePermissions(cloneRole)).To(Equal(expectedPerms))
+			// Both primary and _clone roles have identical least-privilege attributes
+			Expect(getRolePermissions(targetUsername)).To(Equal(expectedManagedPerms))
+			Expect(getRolePermissions(cloneRole)).To(Equal(expectedManagedPerms))
 
-			// Both original passwords still authenticate against the live container
+			// Create a database and table owned by concourse-user
 			primaryConn, err := connectAs(targetUsername, existingPrimaryPassword)
+			Expect(err).NotTo(HaveOccurred())
+			_, err = primaryConn.Exec(ctx, fmt.Sprintf("CREATE DATABASE %s", pgx.Identifier{testManagedDB}.Sanitize()))
 			Expect(err).NotTo(HaveOccurred())
 			Expect(primaryConn.Close(ctx)).To(Succeed())
 
-			cloneConn, err := connectAs(cloneRole, existingClonePassword)
+			primaryDBConn, err := connectAsDB(testManagedDB, targetUsername, existingPrimaryPassword)
 			Expect(err).NotTo(HaveOccurred())
-			Expect(cloneConn.Close(ctx)).To(Succeed())
+			_, err = primaryDBConn.Exec(ctx, `
+				CREATE TABLE pipelines (id SERIAL PRIMARY KEY, name TEXT NOT NULL);
+				INSERT INTO pipelines (name) VALUES ('build-pipeline');
+			`)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(primaryDBConn.Close(ctx)).To(Succeed())
+
+			// Connect as concourse-user_clone and verify full DML + DDL ownership privileges on concourse-user's table
+			cloneDBConn, err := connectAsDB(testManagedDB, cloneRole, existingClonePassword)
+			Expect(err).NotTo(HaveOccurred())
+			defer cloneDBConn.Close(ctx)
+
+			var pipelineName string
+			Expect(cloneDBConn.QueryRow(ctx, "SELECT name FROM pipelines WHERE id = 1").Scan(&pipelineName)).To(Succeed())
+			Expect(pipelineName).To(Equal("build-pipeline"))
+
+			_, err = cloneDBConn.Exec(ctx, "INSERT INTO pipelines (name) VALUES ('deploy-pipeline')")
+			Expect(err).NotTo(HaveOccurred())
+
+			_, err = cloneDBConn.Exec(ctx, "ALTER TABLE pipelines ADD COLUMN active BOOLEAN DEFAULT true")
+			Expect(err).NotTo(HaveOccurred())
+
+			_, err = cloneDBConn.Exec(ctx, "DROP TABLE pipelines")
+			Expect(err).NotTo(HaveOccurred())
 
 			// UserSecretARN remained untouched
 			Expect(fakeSM.putCalls[userSecretARN]).To(Equal(0))
 			Expect(fakeSM.transitions[userSecretARN]).To(BeEmpty())
+		})
+
+		It("recovers credentials when UserSecretARN has an orphaned AWSPENDING version from an interrupted run", func() {
+			// Simulate a prior run that committed the role but crashed before promoting AWSPENDING
+			stalePendingID := fakeSM.seedPendingVersion(userSecretARN, `{"username":"concourse-user","password":"orphaned-pending-password"}`)
+
+			resp, err := handler.HandleRequest(ctx, Event{
+				MasterSecretARN: masterSecretARN,
+				UserSecretARN:   userSecretARN,
+			})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(resp.Status).To(Equal("recovered_credentials"))
+			Expect(resp.UserSecretSync).To(Equal("activated"))
+
+			// Verify no AWSPENDING label remains and AWSCURRENT holds a new valid password
+			desc, err := fakeSM.DescribeSecret(ctx, &secretsmanager.DescribeSecretInput{
+				SecretId: aws.String(userSecretARN),
+			})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(desc.VersionIdsToStages).NotTo(HaveKey(stalePendingID))
+			for _, stages := range desc.VersionIdsToStages {
+				Expect(stages).NotTo(ContainElement("AWSPENDING"))
+			}
 
 			secOut, err := fakeSM.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{
 				SecretId: aws.String(userSecretARN),
 			})
 			Expect(err).NotTo(HaveOccurred())
-			Expect(*secOut.SecretString).To(Equal(initialSecretJSON))
+
+			var recoveredCreds RDSSecret
+			Expect(json.Unmarshal([]byte(*secOut.SecretString), &recoveredCreds)).To(Succeed())
+			Expect(recoveredCreds.Password).To(MatchRegexp(`^[a-zA-Z0-9]{32}$`))
+			Expect(recoveredCreds.Password).NotTo(Equal(existingPrimaryPassword))
+
+			// Verify the database role password was updated to match the recovered secret
+			recoveredConn, err := connectAs(targetUsername, recoveredCreds.Password)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(recoveredConn.Close(ctx)).To(Succeed())
+		})
+
+		It("recovers and updates UserSecretARN when the stored endpoint host/port is stale", func() {
+			staleHostPayload, err := json.Marshal(RDSSecret{
+				Engine:   "postgres",
+				Username: targetUsername,
+				Password: existingPrimaryPassword,
+				Host:     "old-cluster.cluster-abc123.eu-west-2.rds.amazonaws.com",
+				Port:     dbPort,
+				DBName:   masterDB,
+			})
+			Expect(err).NotTo(HaveOccurred())
+			fakeSM.seedSecret(userSecretARN, string(staleHostPayload))
+
+			resp, err := handler.HandleRequest(ctx, Event{
+				MasterSecretARN: masterSecretARN,
+				UserSecretARN:   userSecretARN,
+			})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(resp.Status).To(Equal("recovered_credentials"))
+			Expect(resp.UserSecretSync).To(Equal("activated"))
+
+			secOut, err := fakeSM.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{
+				SecretId: aws.String(userSecretARN),
+			})
+			Expect(err).NotTo(HaveOccurred())
+
+			var updatedCreds RDSSecret
+			Expect(json.Unmarshal([]byte(*secOut.SecretString), &updatedCreds)).To(Succeed())
+			Expect(updatedCreds.Host).To(Equal(dbHost))
+			Expect(updatedCreds.Port).To(Equal(dbPort))
+
+			conn, err := connectAs(targetUsername, updatedCreds.Password)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(conn.Close(ctx)).To(Succeed())
 		})
 	})
 })
