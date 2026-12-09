@@ -1,8 +1,9 @@
 locals {
   // using hyphens in table names is annoying since you have to always double quote it in athena, so use underscores
-  sql_friendly_environment_name       = replace(var.govuk_environment, "-", "_")
-  hubble_export_new_traces_table_name = "hubble_export_new_traces_${local.sql_friendly_environment_name}"
-  hubble_export_workloads_table_name  = "hubble_export_workloads_${local.sql_friendly_environment_name}"
+  sql_friendly_environment_name              = replace(var.govuk_environment, "-", "_")
+  hubble_export_new_traces_table_name        = "hubble_export_new_traces_${local.sql_friendly_environment_name}"
+  hubble_export_workloads_table_name         = "hubble_export_workloads_${local.sql_friendly_environment_name}"
+  hubble_export_destination_names_table_name = "hubble_export_destination_names_${local.sql_friendly_environment_name}"
 }
 
 resource "aws_glue_catalog_table" "hubble_export_new_traces" {
@@ -90,5 +91,18 @@ resource "aws_athena_named_query" "create_hubble_workloads_table" {
     hubble_log_s3_bucket_name           = local.hubble_log_s3_bucket_name
     hubble_export_workloads_table_name  = local.hubble_export_workloads_table_name
     hubble_export_new_traces_table_name = local.hubble_export_new_traces_table_name
+  })
+}
+
+resource "aws_athena_named_query" "create_hubble_destination_names_table" {
+  name        = "create_${local.hubble_export_destination_names_table_name}"
+  database    = "default"
+  workgroup   = "primary"
+  description = "Query all hubble logs, create a table with the non-cluster-local destination names of all requests"
+  query = templatefile("${path.module}/glue-queries/create-destination-names-table.tmpl.sql", {
+    hubble_log_s3_bucket_name                  = local.hubble_log_s3_bucket_name
+    hubble_export_workloads_table_name         = local.hubble_export_workloads_table_name
+    hubble_export_new_traces_table_name        = local.hubble_export_new_traces_table_name
+    hubble_export_destination_names_table_name = local.hubble_export_destination_names_table_name
   })
 }
