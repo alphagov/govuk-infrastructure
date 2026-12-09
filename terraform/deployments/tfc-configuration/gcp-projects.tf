@@ -842,3 +842,37 @@ module "gcp-govuk-user-feedback-dev" {
     local.gcp_credentials["production"],
   ]
 }
+
+module "gcp-govuk-conquag-data" {
+  source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  organization      = var.organization
+  workspace_name    = "gcp-govuk-conquag-data"
+  workspace_desc    = "GCP project management for the govuk-conquag-data production project"
+  workspace_tags    = ["production", "govuk-conquag-data", "gcp"]
+  terraform_version = var.terraform_version
+  execution_mode    = "remote"
+  working_directory = "/gcp-govuk-conquag-data/"
+  trigger_patterns = [
+    "/gcp-govuk-conquag-data/**/*",
+    "/modules/gcp-project-init/**/*",
+  ]
+  global_remote_state = true
+  assessments_enabled = true
+
+  project_name = "govuk-data-infrastructure"
+  vcs_repo = {
+    identifier     = "alphagov/govuk-data-infrastructure"
+    branch         = "main"
+    oauth_token_id = data.tfe_oauth_client.github.oauth_token_id
+  }
+
+  team_access = {
+    "GOV.UK Production"            = "write"
+    "Google Cloud Data Production" = "write"
+  }
+
+  variable_set_ids = [
+    local.gcp_credentials["production"],
+  ]
+}
