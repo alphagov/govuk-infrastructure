@@ -11,6 +11,8 @@ resource "aws_secretsmanager_secret_rotation" "db_user_rotation" {
   rotation_rules {
     automatically_after_days = 30
   }
+
+  depends_on = [aws_rds_cluster_instance.instance]
 }
 
 resource "aws_lambda_function" "rotate_db_user" {
@@ -22,7 +24,7 @@ resource "aws_lambda_function" "rotate_db_user" {
   package_type = "Zip"
   filename     = data.archive_file.rotate_db_user_script.output_path
   handler      = "rotate_user_secret.lambda_handler"
-  runtime      = "python3.14"
+  runtime      = "python3.12"
 
   vpc_config {
     security_group_ids = var.database_security_group_ids
@@ -30,6 +32,24 @@ resource "aws_lambda_function" "rotate_db_user" {
   }
 
   timeout = 30
+}
+
+resource "aws_security_group" "rotation_lambda" {
+  name        = "${aws_lambda_function.rotate_db_user.function_name}-sg"
+  description = "Outbound-only access for Secrets Manager rotation Lambda to Aurora and Secrets Manager VPC endpoint"
+  vpc_id      = var.vpc_id
+
+  egress {
+    from_port = 5432
+    to_port   = 5432
+    protocol  = "tcp"
+  }
+
+  egress {
+    from_port = 443
+    to_port   = 443
+    protocol  = "tcp"
+  }
 }
 
 resource "aws_iam_role" "rotate_db_user_lambda" {
@@ -65,6 +85,63 @@ data "aws_iam_policy_document" "rotation_actions" {
       "secretsmanager:UpdateSecretVersionStage"
     ]
     resources = [aws_secretsmanager_secret.db_user.arn]
+  }
+
+  statement {
+    sid    = "VPCAccessForAurora"
+    effect = "Allow"
+    actions = [
+      "ec2:CreateNetworkInterface",
+      "ec2:DeleteNetworkInterface",
+      "ec2:DescribeNetworkInterfaces",
+      "ec2:DetachNetworkInterface",
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "CloudWatchLogging"
+    effect = "Allow"
+    actions = [
+      "logs:CreateLogGroup",
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+    ]
+    resources = [
+      "arn:aws:logs:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${aws_lambda_function.rotate_db_user.function_name}:*"
+    ]
+  }
+
+  # The lambda reads the master secret (referenced by `masterarn` in the child
+  # secret) to log in to the database and create/update the child user. The
+  # master secret is RDS-made (JSON contains only username/password), so the
+  # lambda also needs DescribeSecret to read the system tag carrying the
+  # cluster ARN.
+  statement {
+    effect = "Allow"
+    actions = [
+      "secretsmanager:DescribeSecret",
+      "secretsmanager:GetSecretValue"
+    ]
+    resources = [aws_rds_cluster.cluster.master_user_secret[0].secret_arn]
+  }
+
+  statement {
+    sid       = "GenerateRandomPassword"
+    effect    = "Allow"
+    actions   = ["secretsmanager:GetRandomPassword"]
+    resources = ["*"]
+  }
+
+  # The lambda calls DescribeDBClusters to fetch connection params (host/port/
+  # engine) from the cluster ARN in the master secret's system tag, and to
+  # check whether the child secret's database is a replica of the master.
+  statement {
+    effect = "Allow"
+    actions = [
+      "rds:DescribeDBClusters"
+    ]
+    resources = [aws_rds_cluster.cluster.arn]
   }
 
   statement {
