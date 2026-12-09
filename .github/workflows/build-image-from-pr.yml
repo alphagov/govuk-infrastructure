@@ -45,6 +45,11 @@ jobs:
           ref: ${{ inputs.gitRef }}
           show-progress: false
 
+      - uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
+        with:
+          version: v29.9.3
+          set-host: true
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
@@ -78,6 +83,7 @@ jobs:
 
       - name: Build image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        id: build-image
         with:
           file: ${{ inputs.dockerfilepath }}
           context: ${{ inputs.context }}
@@ -85,6 +91,17 @@ jobs:
           build-args: ${{ inputs.buildArgs }}
           labels: ${{ steps.meta.outputs.labels }}
           push: false
+          load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
           provenance: false
+
+      - name: Scan for secrets with TruffleHog
+        run: |
+          docker run --rm \
+            -v "${DOCKER_HOST:7}:/var/run/docker.sock:ro" \
+            ghcr.io/trufflesecurity/trufflehog:3.100.1 \
+            docker --image=docker://ghcr.io/${{ github.repository_owner }}/govuk/${{ inputs.imageName }}@${{ steps.build-image.outputs.digest }} \
+            --results=verified \
+            --fail \
+            --github-actions
