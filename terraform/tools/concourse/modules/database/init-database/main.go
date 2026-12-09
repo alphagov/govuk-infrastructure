@@ -379,4 +379,92 @@ func (h *Handler) promotePendingSecret(ctx context.Context, secretARN, newVersio
 	updateCurrentInput := &secretsmanager.UpdateSecretVersionStageInput{
 		SecretId:        aws.String(secretARN),
 		VersionStage:    aws.String(stageCurrent),
-		MoveToVersionId
+		MoveToVersionId: aws.String(newVersionID),
+	}
+	if prevCurrentVersionID != "" && prevCurrentVersionID != newVersionID {
+		updateCurrentInput.RemoveFromVersionId = aws.String(prevCurrentVersionID)
+	}
+
+	if _, err := h.smClient.UpdateSecretVersionStage(ctx, updateCurrentInput); err != nil {
+		return fmt.Errorf("failed to move %s to version %s: %w", stageCurrent, newVersionID, err)
+	}
+
+	// Clean up the AWSPENDING label now that AWSCURRENT is active
+	if err := h.removePendingSecretVersion(ctx, secretARN, newVersionID); err != nil {
+		return fmt.Errorf("promoted %s, but failed to remove %s label: %w", stageCurrent, stagePending, err)
+	}
+
+	return nil
+}
+
+// removePendingSecretVersion strips the AWSPENDING staging label from a version.
+// Secrets Manager automatically deletes versions with zero staging labels, leaving the secret itself intact.
+func (h *Handler) removePendingSecretVersion(ctx context.Context, secretARN, versionID string) error {
+	_, err := h.smClient.UpdateSecretVersionStage(ctx, &secretsmanager.UpdateSecretVersionStageInput{
+		SecretId:            aws.String(secretARN),
+		VersionStage:        aws.String(stagePending),
+		RemoveFromVersionId: aws.String(versionID),
+	})
+	return err
+}
+
+func roleExists(ctx context.Context, tx pgx.Tx, roleName string) (bool, error) {
+	var exists bool
+	err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = $1)", roleName).Scan(&exists)
+	if err != nil {
+		return false, fmt.Errorf("failed to check existing role %s: %w", roleName, err)
+	}
+	return exists, nil
+}
+
+func resetRolePermissions(ctx context.Context, tx pgx.Tx, roleName string) error {
+	quotedIdent := pgx.Identifier{roleName}.Sanitize()
+	ddl := fmt.Sprintf(
+		"ALTER ROLE %s WITH LOGIN NOSUPERUSER CREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS",
+		quotedIdent,
+	)
+	if _, err := tx.Exec(ctx, ddl); err != nil {
+		return fmt.Errorf("failed to reset permissions for role %s: %w", roleName, err)
+	}
+	return nil
+}
+
+func resetRolePermissionsWithPassword(ctx context.Context, tx pgx.Tx, roleName, password string) error {
+	quotedIdent := pgx.Identifier{roleName}.Sanitize()
+	ddl := fmt.Sprintf(
+		"ALTER ROLE %s WITH LOGIN NOSUPERUSER CREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '%s'",
+		quotedIdent,
+		password,
+	)
+	if _, err := tx.Exec(ctx, ddl); err != nil {
+		return fmt.Errorf("failed to reset permissions and password for role %s: %w", roleName, err)
+	}
+	return nil
+}
+
+func generateAlphanumericPassword(length int) (string, error) {
+	result := make([]byte, length)
+	charsetLen := big.NewInt(int64(len(alphanumeric)))
+
+	for i := 0; i < length; i++ {
+		idx, err := rand.Int(rand.Reader, charsetLen)
+		if err != nil {
+			return "", err
+		}
+		result[i] = alphanumeric[idx.Int64()]
+	}
+	return string(result), nil
+}
+
+func main() {
+	cfg, err := config.LoadDefaultConfig(context.Background())
+	if err != nil {
+		panic(fmt.Sprintf("unable to load AWS SDK config: %v", err))
+	}
+
+	h := &Handler{
+		smClient: secretsmanager.NewFromConfig(cfg),
+	}
+
+	lambda.Start(h.HandleRequest)
+}
