@@ -6,7 +6,7 @@ on:
 
 jobs:
   gator-tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
     steps:
@@ -14,13 +14,17 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref }}
 
-      - name: Set up Homebrew
-        id: set-up-homebrew
-        uses: Homebrew/actions/setup-homebrew@1f8e202ffddf94def7f42f6fa3a482e821489f9c # 2026.07.10.1
+      - name: Install Gator
+        env:
+          VERSION: v3.23.1
+        run: |
+          curl -L -o gator.tar "https://github.com/open-policy-agent/gatekeeper/releases/download/$VERSION/gator-$VERSION-linux-arm64.tar.gz"
+          tar -xzf gator.tar
+          chmod +x gator
+          sudo mv gator /usr/local/bin/
+          gator --version
 
       - name: Run Gatekeeper Tests
         working-directory: terraform/deployments/cluster-services/modules/gatekeeper/test/suite
         run: |
-          brew version-install gator@3.23.1
-
           gator verify --verbose ./...
