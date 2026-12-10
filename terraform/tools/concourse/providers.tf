@@ -11,15 +11,23 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "6.69.0"
+      version = "~> 6.69"
     }
     helm = {
       source  = "hashicorp/helm"
-      version = "3.3.0"
+      version = "-> 3.3"
     }
     archive = {
       source  = "hashicorp/archive"
-      version = "2.8.1"
+      version = "~> 2.8"
+    }
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "~> 3.0"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.8"
     }
   }
 }
@@ -41,6 +49,14 @@ provider "aws" {
 
 data "aws_eks_cluster_auth" "cluster" {
   name = data.tfe_outputs.cluster_init.nonsensitive_values.cluster_name
+}
+
+provider "kubernetes" {
+  host = data.tfe_outputs.cluster_init.nonsensitive_values.cluster_endpoint
+
+  token                  = data.aws_eks_cluster_auth.cluster.token
+  cluster_ca_certificate = base64decode(data.tfe_outputs.cluster_init.nonsensitive_values.cluster_ca_base64)
+
 }
 
 provider "helm" {
