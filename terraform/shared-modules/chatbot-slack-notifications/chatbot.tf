@@ -13,6 +13,7 @@ resource "aws_cloudwatch_metric_alarm" "this" {
   treat_missing_data  = var.metric_alert_settings.treat_missing_data
   dimensions          = var.metric_alert_settings.dimensions
   alarm_actions       = [aws_sns_topic.this.arn]
+  ok_actions          = [aws_sns_topic.this.arn]
 
   tags = {
     Name        = var.alarm_name
