@@ -211,17 +211,6 @@ jobs:
         id: image-ref
         run: echo "value=${IMAGE_NAME}:${{ steps.meta.outputs.version }}" >> "$GITHUB_OUTPUT"
 
-      - name: Install Cosign
-        if: ${{ inputs.signImage }}
-        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6
-
-      - name: Sign image
-        if: ${{ inputs.signImage }}
-        env:
-          DIGEST: ${{ steps.push-image.outputs.digest }}
-        run: |
-          cosign sign --recursive --yes "${IMAGE_NAME}@${DIGEST}"
-
       - name: Write build summary
         if: ${{ inputs.writeSummary }}
         env:
@@ -236,5 +225,4 @@ jobs:
             echo "- Digest: \`${DIGEST}\`"
             echo "- Platform: \`${IMAGE_PLATFORM}\`"
             echo "- Git ref: \`${{ inputs.gitRef }}\`"
-            echo "- Signed with Cosign: \`${{ inputs.signImage }}\`"
           } >> "$GITHUB_STEP_SUMMARY"
