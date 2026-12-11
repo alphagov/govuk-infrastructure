@@ -16,7 +16,7 @@ resource "helm_release" "aws_lb_controller" {
   name       = "aws-load-balancer-controller"
   repository = "https://aws.github.io/eks-charts"
   chart      = "aws-load-balancer-controller"
-  version    = "3.6.3"
+  version    = "3.7.1"
   namespace  = kubernetes_namespace_v1.aws_lb_controller.id
   timeout    = var.helm_timeout_seconds
   values = [yamlencode({
