@@ -84,3 +84,18 @@ variable "cross_account_database_backup_sync_target_s3_bucket_arn" {
     error_message = "if enable_cross_account_database_backup_sync is true, cross_account_database_backup_sync_target_s3_bucket_arn must be set. Otherwise it must be null."
   }
 }
+
+variable "cross_account_opensearch_domain_arn" {
+  description = "The ARN of the cross-account OpenSearch domain CKAN should access. Set to null to disable access."
+  type        = string
+  nullable    = true
+  default     = null
+
+  validation {
+    condition = (
+      var.cross_account_opensearch_domain_arn == null
+      || can(regex("^arn:[^:]+:es:[^:]+:[0-9]{12}:domain/.+$", var.cross_account_opensearch_domain_arn))
+    )
+    error_message = "cross_account_opensearch_domain_arn must be null or an OpenSearch domain ARN."
+  }
+}
