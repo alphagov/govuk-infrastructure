@@ -38,6 +38,11 @@ data "aws_iam_policy_document" "datagovuk_cross_account_opensearch" {
       "es:ESHttpPost",
       "es:ESHttpPut"
     ]
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = [true]
+    }
     resources = ["${var.cross_account_opensearch_domain_arn}/*"]
   }
 }
