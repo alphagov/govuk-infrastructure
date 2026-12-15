@@ -5,14 +5,9 @@ module "ckan_iam_role" {
   description        = "Role for CKAN S3 access. Corresponds to ${var.ckan_service_account_namespace}/${var.ckan_service_account_name} k8s ServiceAccount."
   enable_oidc        = true
   oidc_provider_urls = [local.oidc_provider]
-  policies = merge(
-    {
-      "${aws_iam_policy.ckan.name}" = aws_iam_policy.ckan.arn
-    },
-    var.cross_account_opensearch_domain_arn == null ? {} : {
-      (aws_iam_policy.ckan_cross_account_opensearch[0].name) = aws_iam_policy.ckan_cross_account_opensearch[0].arn
-    }
-  )
+  policies = {
+    "${aws_iam_policy.ckan.name}" = aws_iam_policy.ckan.arn
+  }
   oidc_subjects = ["system:serviceaccount:${var.ckan_service_account_namespace}:${var.ckan_service_account_name}"]
 }
 
