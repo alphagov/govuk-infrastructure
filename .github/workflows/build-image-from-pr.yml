@@ -47,7 +47,7 @@ jobs:
 
       - uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
         with:
-          version: v29.9.3
+          version: v29.10.2
           set-host: true
 
       - name: Set up Docker Buildx
