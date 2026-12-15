@@ -85,6 +85,12 @@ variable "cross_account_database_backup_sync_target_s3_bucket_arn" {
   }
 }
 
+variable "enable_cross_account_opensearch_access" {
+  description = "Whether this environment should support accessing the cross-account OpenSearch domain"
+  type        = bool
+  default     = false
+}
+
 variable "cross_account_opensearch_domain_arn" {
   description = "The ARN of the cross-account OpenSearch domain CKAN should access. Set to null to disable access."
   type        = string

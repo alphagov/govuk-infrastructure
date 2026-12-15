@@ -4,7 +4,7 @@ locals {
 }
 
 module "datagovuk_cross_account_access_opensearch_role" {
-  count = var.enable_cross_account_database_backup_sync ? 1 : 0
+  count = var.enable_cross_account_opensearch_access ? 1 : 0
 
   source             = "../../shared-modules/iam-role"
   name               = local.datagovuk_cross_account_access_opensearch_role_name
