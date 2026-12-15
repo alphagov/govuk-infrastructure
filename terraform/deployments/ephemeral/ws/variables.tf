@@ -13,7 +13,7 @@ variable "name" {
 
 variable "terraform_version" {
   type    = string
-  default = "~> 1.17.0"
+  default = "~> 1.17.3"
 }
 
 variable "variable_set_id" {
