@@ -9,13 +9,13 @@ module "datagovuk_cross_account_access_opensearch_role" {
   source             = "../../shared-modules/iam-role"
   name               = local.datagovuk_cross_account_access_opensearch_role_name
   use_name_prefix    = false
-  description        = "Role for datagovuk opensearch access. Corresponds to ${var.datagovuk_service_account_namespace}/${local.datagovuk_cross_account_access_opensearch_service_account_name} k8s ServiceAccount."
+  description        = "Role for datagovuk opensearch access. Corresponds to ${var.datagovuk_namespace}/${local.datagovuk_cross_account_access_opensearch_service_account_name} k8s ServiceAccount."
   enable_oidc        = true
   oidc_provider_urls = [local.oidc_provider]
   policies = {
-    "${aws_iam_policy.datagovuk_cross_account_opensearch.name}" = aws_iam_policy.datagovuk_cross_account_opensearch.arn
+    "${aws_iam_policy.datagovuk_cross_account_opensearch[0].name}" = aws_iam_policy.datagovuk_cross_account_opensearch[0].arn
   }
-  oidc_subjects = ["system:serviceaccount:${var.datagovuk_service_account_namespace}:${local.datagovuk_cross_account_access_opensearch_service_account_name}"]
+  oidc_subjects = ["system:serviceaccount:${var.datagovuk_namespace}:${local.datagovuk_cross_account_access_opensearch_service_account_name}"]
 }
 
 resource "aws_iam_policy" "datagovuk_cross_account_opensearch" {

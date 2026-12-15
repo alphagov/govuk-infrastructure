@@ -99,3 +99,18 @@ variable "cross_account_opensearch_domain_arn" {
     error_message = "cross_account_opensearch_domain_arn must be null or an OpenSearch domain ARN."
   }
 }
+
+variable "cross_account_opensearch_endpoint" {
+  description = "The hostname of the private cross-account OpenSearch endpoint to allow from the datagovuk service account. Set to null to disable access."
+  type        = string
+  nullable    = true
+  default     = null
+
+  validation {
+    condition = (
+      var.cross_account_opensearch_endpoint == null
+      || can(regex("^[A-Za-z0-9.-]+$", var.cross_account_opensearch_endpoint))
+    )
+    error_message = "cross_account_opensearch_endpoint must be null or a hostname without a URL scheme."
+  }
+}
