@@ -15,7 +15,7 @@ terraform {
     }
     helm = {
       source  = "hashicorp/helm"
-      version = "-> 3.1"
+      version = "~> 3.3"
     }
     archive = {
       source  = "hashicorp/archive"
