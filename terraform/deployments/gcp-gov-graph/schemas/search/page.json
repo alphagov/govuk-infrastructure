@@ -9,25 +9,25 @@
     "mode": "REQUIRED",
     "name": "documentType",
     "type": "STRING",
-    "description": "The kind of thing that a page is about"
+    "description": "The type of content represented by the page."
   },
   {
     "mode": "REQUIRED",
     "name": "contentId",
     "type": "STRING",
-    "description": "The ID of the content item of a page"
+    "description": "The unique identifier of the content item. A content item may have one document for each locale, with each document having one or more editions."
   },
   {
     "mode": "REQUIRED",
     "name": "locale",
     "type": "STRING",
-    "description": "The ISO 639-1 two-letter code of the language of an edition on GOV.UK"
+    "description": "The locale of the document, such as ‘en’ for English or ‘cy’ for Welsh. Together, contentId and locale identify a document."
   },
   {
     "mode": "REQUIRED",
     "name": "publishing_app",
     "type": "STRING",
-    "description": "The application that published a content item on GOV.UK"
+    "description": "The publishing application that supplied the content item to the Publishing API, recorded as the application’s hostname."
   },
   {
     "mode": "NULLABLE",
@@ -45,7 +45,7 @@
     "mode": "NULLABLE",
     "name": "publisher_updated_at",
     "type": "TIMESTAMP",
-    "description": "When a page was last changed in the Publisher app.  More meaningful than 'updated_at' in the Publishing API and Content API, which is polluted by editions that are created for techy reasons rather than editing reasons, and editors of mainstream pages tend not to use 'public_updated_at'."
+    "description": "When a page was last changed in the Publisher app.  More meaningful than 'updated_at' in the Publishing API and Content API, as this can change for editions created for technical reasons rather than editing reasons. In addition editors of mainstream pages tend not to use 'public_updated_at'."
   },
   {
     "mode": "NULLABLE",
