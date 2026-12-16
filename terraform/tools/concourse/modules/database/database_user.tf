@@ -4,7 +4,7 @@ resource "aws_secretsmanager_secret" "db_user" {
 }
 
 resource "aws_secretsmanager_secret_rotation" "db_user_rotation" {
-  secret_id           = aws_secretsmanager_secret.db_user
+  secret_id           = aws_secretsmanager_secret.db_user.id
   rotate_immediately  = true
   rotation_lambda_arn = aws_lambda_function.rotate_db_user.arn
 
@@ -15,8 +15,35 @@ resource "aws_secretsmanager_secret_rotation" "db_user_rotation" {
   depends_on = [aws_rds_cluster_instance.instance]
 }
 
+resource "aws_lambda_function" "init_db_user" {
+  function_name = "${var.environment_name}-init-db-user"
+  description   = "Creates / synchronises the Concourse DB user in the ${var.environment_name} environment"
+
+  role = aws_iam_role.db_user_lambda.arn
+
+  filename         = data.archive_file.go_lambda_zip.output_path
+  source_code_hash = data.archive_file.go_lambda_zip.output_base64sha256
+  package_type     = "Zip"
+  handler          = "bootstrap"
+  runtime          = "provided.al2023"
+  architectures    = ["arm64"] # Graviton2; change to ["x86_64"] if building for amd64
+  memory_size      = 128
+  timeout          = 10
+
+  vpc_config {
+    security_group_ids = var.database_security_group_ids
+    subnet_ids         = var.database_subnet_ids
+  }
+
+  environment {
+    variables = {
+      LOG_LEVEL = "info"
+    }
+  }
+}
+
 resource "aws_lambda_function" "rotate_db_user" {
-  function_name = "${var.environment_name}-rotate-db-user"
+  function_name = "${var.environment_name}-rotate-db-user-secret"
   description   = "Rotates the credentials of the Concourse DB user in the ${var.environment_name} environment"
 
   role = aws_iam_role.rotate_db_user_lambda.arn
@@ -34,7 +61,7 @@ resource "aws_lambda_function" "rotate_db_user" {
   timeout = 30
 }
 
-resource "aws_security_group" "rotation_lambda" {
+resource "aws_security_group" "db_user_lambdas" {
   name        = "${aws_lambda_function.rotate_db_user.function_name}-sg"
   description = "Outbound-only access for Secrets Manager rotation Lambda to Aurora and Secrets Manager VPC endpoint"
   vpc_id      = var.vpc_id
@@ -52,17 +79,17 @@ resource "aws_security_group" "rotation_lambda" {
   }
 }
 
-resource "aws_iam_role" "rotate_db_user_lambda" {
-  name               = "${var.environment_name}-rotate-db-user-lambda"
-  assume_role_policy = data.aws_iam_policy_document.rotate_db_user_lambda_assume_role.json
+resource "aws_iam_role" "db_user_lambdas" {
+  name               = "${var.environment_name}-db-user-lambda"
+  assume_role_policy = data.aws_iam_policy_document.db_user_lambda_assume_role.json
 }
 
-resource "aws_iam_role_policy" "rotation_actions" {
-  policy = data.aws_iam_policy_document.rotation_actions.json
-  role   = aws_iam_role.rotate_db_user_lambda.id
+resource "aws_iam_role_policy" "db_user_actions" {
+  policy = data.aws_iam_policy_document.db_user_actions.json
+  role   = aws_iam_role.db_user_lambdas.id
 }
 
-data "aws_iam_policy_document" "rotate_db_user_lambda_assume_role" {
+data "aws_iam_policy_document" "db_user_lambda_assume_role" {
   statement {
     effect = "Allow"
 
@@ -75,7 +102,7 @@ data "aws_iam_policy_document" "rotate_db_user_lambda_assume_role" {
   }
 }
 
-data "aws_iam_policy_document" "rotation_actions" {
+data "aws_iam_policy_document" "db_user_actions" {
   statement {
     effect = "Allow"
     actions = [
@@ -108,7 +135,8 @@ data "aws_iam_policy_document" "rotation_actions" {
       "logs:PutLogEvents",
     ]
     resources = [
-      "arn:aws:logs:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${aws_lambda_function.rotate_db_user.function_name}:*"
+      "arn:aws:logs:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${aws_lambda_function.rotate_db_user.function_name}:*",
+      "arn:aws:logs:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${aws_lambda_function.init_db_user.function_name}:*"
     ]
   }
 
@@ -155,4 +183,10 @@ data "archive_file" "rotate_db_user_script" {
   type        = "zip"
   source_file = "${path.module}/files/rotate_user_secret.py"
   output_path = "${path.module}/files/fn_rotate_user_secret.zip"
+}
+
+data "archive_file" "go_lambda_zip" {
+  type        = "zip"
+  source_file = "${path.module}/dist/bootstrap"
+  output_path = "${path.module}/dist/function.zip"
 }
