@@ -522,7 +522,6 @@ data "google_iam_policy" "project" {
     members = [
       "group:gcp-gds-data-engineers@digital.cabinet-office.gov"
     ]
-    project = var.project_id
   }
 }
 
