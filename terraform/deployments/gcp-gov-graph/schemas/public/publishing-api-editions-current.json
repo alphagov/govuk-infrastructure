@@ -69,7 +69,7 @@
     "mode": "NULLABLE",
     "name": "document_type",
     "type": "STRING",
-    "description": "The type of content represented by this edition, used to distinguish content that may share the same schema. If the ‘unpublishing_type’ field is ‘redirect’ or ‘gone’, the value will be replaced by the unpublishing type."
+    "description": "The type of content represented by this edition. If the ‘unpublishing_type’ field is ‘redirect’ or ‘gone’, the value will be replaced by the unpublishing type."
   },
   {
     "mode": "NULLABLE",
