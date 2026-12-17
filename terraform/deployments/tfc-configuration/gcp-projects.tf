@@ -842,3 +842,37 @@ module "gcp-govuk-user-feedback-dev" {
     local.gcp_credentials["production"],
   ]
 }
+
+module "gcp-end-to-end-journeys" {
+  source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
+
+  organization      = var.organization
+  workspace_name    = "gcp-end-to-end-journeys"
+  workspace_desc    = "GCP project management for the end-to-end-journeys production project"
+  workspace_tags    = ["production", "end-to-end-journeys", "gcp"]
+  terraform_version = var.terraform_version
+  execution_mode    = "remote"
+  working_directory = "/gcp-end-to-end-journeys/"
+  trigger_patterns = [
+    "/gcp-end-to-end-journeys/**/*",
+    "/modules/gcp-project-init/**/*",
+  ]
+  global_remote_state = true
+  assessments_enabled = true
+
+  project_name = "govuk-data-infrastructure"
+  vcs_repo = {
+    identifier     = "alphagov/govuk-data-infrastructure"
+    branch         = "main"
+    oauth_token_id = data.tfe_oauth_client.github.oauth_token_id
+  }
+
+  team_access = {
+    "GOV.UK Production"            = "write"
+    "Google Cloud Data Production" = "write"
+  }
+
+  variable_set_ids = [
+    local.gcp_credentials["production"],
+  ]
+}
