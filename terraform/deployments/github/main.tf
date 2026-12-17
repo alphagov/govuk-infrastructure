@@ -199,7 +199,7 @@ resource "github_team_repository" "co_platform_engineering_repos" {
 }
 
 resource "github_team_repository" "govuk_data_repos" {
-  for_each   = toset(["govuk-chat-evaluation", "govuk-chat-v1-iterations-2026", "govuk_chat_private", "govuk-ia-utility", "govuk-social-data"])
+  for_each   = toset(["govuk-chat-evaluation", "govuk-chat-v1-iterations-2026", "govuk_chat_private", "govuk-ia-utility", "govuk-social-data", "end-to-end-user-journey"])
   repository = each.key
   team_id    = data.github_team.govuk_data.id
   permission = "push"
