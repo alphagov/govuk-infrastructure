@@ -211,10 +211,10 @@ repos:
         - Test Ruby / Run RSpec
 
   end-to-end-user-journey:
+  end-to-end-user-journey:
+    # standard security checks are disabled as not configured for a private repo
     visibility: internal
     can_be_deployed: false
-    required_status_checks:
-      additional_contexts: []
     push_allowances:
       - "alphagov/gov-uk-data"
       - "alphagov/gov-uk-production-admin"
