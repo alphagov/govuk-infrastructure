@@ -211,9 +211,10 @@ repos:
         - Test Ruby / Run RSpec
 
   end-to-end-user-journey:
+    visibility: internal
     can_be_deployed: false
     required_status_checks:
-      standard_contexts: *standard_security_checks
+      additional_contexts: []
     push_allowances:
       - "alphagov/gov-uk-data"
       - "alphagov/gov-uk-production-admin"
