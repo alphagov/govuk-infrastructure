@@ -10,7 +10,7 @@ module "gcp-ga4-analytics" {
   working_directory = "/gcp-ga4-analytics/"
   trigger_patterns = [
     "/gcp-ga4-analytics/**/*",
-    "/modules/gds-data-eng-role/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -45,7 +45,7 @@ module "gcp-ga4-aggregate-analytics" {
   working_directory = "/gcp-ga4-aggregate-analytics/"
   trigger_patterns = [
     "/gcp-ga4-aggregate-analytics/**/*",
-    "/modules/gds-data-eng-role/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -79,7 +79,7 @@ module "gcp-gds-bq-processing" {
   working_directory = "/gcp-gds-bq-processing/"
   trigger_patterns = [
     "/gcp-gds-bq-processing/**/*",
-    "/modules/gds-data-eng-role/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
