@@ -516,6 +516,13 @@ data "google_iam_policy" "project" {
       "serviceAccount:service-${var.project_number}@cloud-redis.iam.gserviceaccount.com"
     ]
   }
+
+  binding {
+    role = module.data_engineer_custom_role.role_name
+    members = [
+      "group:gcp-gds-data-engineers@digital.cabinet-office.gov"
+    ]
+  }
 }
 
 variable "name" {
