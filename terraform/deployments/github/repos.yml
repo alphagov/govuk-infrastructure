@@ -210,6 +210,18 @@ repos:
         - Lint Ruby / Run RuboCop
         - Test Ruby / Run RSpec
 
+  end-to-end-user-journey:
+    can_be_deployed: false
+    required_status_checks:
+      standard_contexts: *standard_security_checks
+    push_allowances:
+      - "alphagov/gov-uk-data"
+      - "alphagov/gov-uk-production-admin"
+      - "alphagov/gov-uk-production-deploy"
+    teams:
+      govuk: "maintain"
+      govuk-platform-engineering: "admin"
+
   fact-check-manager:
     can_be_deployed: true
     required_pull_request_reviews:
