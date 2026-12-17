@@ -14,7 +14,8 @@ module "gov-graph-dev" {
   working_directory = "/terraform/deployments/gcp-gov-graph/"
   trigger_patterns = [
     "/terraform/deployments/gcp-gov-graph/**/*",
-    "/terraform/variables/integration/gcp-gov-graph.tfvars"
+    "/terraform/variables/integration/gcp-gov-graph.tfvars",
+    "git::https://github.com/alphagov/govuk-data-infrastructure.git//modules/*/",
   ]
 
   project_name = tfe_project.data-infrastructure-project.name
@@ -50,7 +51,8 @@ module "gov-graph-staging" {
   working_directory = "/terraform/deployments/gcp-gov-graph/"
   trigger_patterns = [
     "/terraform/deployments/gcp-gov-graph/**/*",
-    "/terraform/variables/staging/gcp-gov-graph.tfvars"
+    "/terraform/variables/staging/gcp-gov-graph.tfvars",
+    "git::https://github.com/alphagov/govuk-data-infrastructure.git//modules/*/",
   ]
 
   project_name = tfe_project.data-infrastructure-project.name
@@ -88,7 +90,8 @@ module "gov-graph-production" {
   working_directory = "/terraform/deployments/gcp-gov-graph/"
   trigger_patterns = [
     "/terraform/deployments/gcp-gov-graph/**/*",
-    "/terraform/variables/production/gcp-gov-graph.tfvars"
+    "/terraform/variables/production/gcp-gov-graph.tfvars",
+    "git::https://github.com/alphagov/govuk-data-infrastructure.git//modules/*/",
   ]
 
   project_name = tfe_project.data-infrastructure-project.name

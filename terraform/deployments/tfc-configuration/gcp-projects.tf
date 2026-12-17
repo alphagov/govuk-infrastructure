@@ -1,14 +1,17 @@
 module "gcp-ga4-analytics" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
-  organization        = var.organization
-  workspace_name      = "gcp-ga4-analytics"
-  workspace_desc      = "GCP project management for the GA4 production project"
-  workspace_tags      = ["production", "ga4-analytics", "gcp"]
-  terraform_version   = var.terraform_version
-  execution_mode      = "remote"
-  working_directory   = "/gcp-ga4-analytics/"
-  trigger_patterns    = ["/gcp-ga4-analytics/**/*"]
+  organization      = var.organization
+  workspace_name    = "gcp-ga4-analytics"
+  workspace_desc    = "GCP project management for the GA4 production project"
+  workspace_tags    = ["production", "ga4-analytics", "gcp"]
+  terraform_version = var.terraform_version
+  execution_mode    = "remote"
+  working_directory = "/gcp-ga4-analytics/"
+  trigger_patterns = [
+    "/gcp-ga4-analytics/**/*",
+    "/modules/**/*",
+  ]
   global_remote_state = true
   assessments_enabled = true
 
@@ -33,14 +36,17 @@ module "gcp-ga4-analytics" {
 module "gcp-ga4-aggregate-analytics" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
-  organization        = var.organization
-  workspace_name      = "gcp-ga4-aggregate-analytics"
-  workspace_desc      = "GCP project management for the ga4-aggregate-analytics production project"
-  workspace_tags      = ["production", "ga4-aggregate-analytics", "gcp"]
-  terraform_version   = var.terraform_version
-  execution_mode      = "remote"
-  working_directory   = "/gcp-ga4-aggregate-analytics/"
-  trigger_patterns    = ["/gcp-ga4-aggregate-analytics/**/*"]
+  organization      = var.organization
+  workspace_name    = "gcp-ga4-aggregate-analytics"
+  workspace_desc    = "GCP project management for the ga4-aggregate-analytics production project"
+  workspace_tags    = ["production", "ga4-aggregate-analytics", "gcp"]
+  terraform_version = var.terraform_version
+  execution_mode    = "remote"
+  working_directory = "/gcp-ga4-aggregate-analytics/"
+  trigger_patterns = [
+    "/gcp-ga4-aggregate-analytics/**/*",
+    "/modules/**/*",
+  ]
   global_remote_state = true
   assessments_enabled = true
 
@@ -64,14 +70,17 @@ module "gcp-ga4-aggregate-analytics" {
 module "gcp-gds-bq-processing" {
   source = "github.com/alphagov/terraform-govuk-tfe-workspacer"
 
-  organization        = var.organization
-  workspace_name      = "gcp-gds-bq-processing"
-  workspace_desc      = "GCP project management for the gds-bq-processing production project"
-  workspace_tags      = ["production", "gds-bq-processing", "gcp"]
-  terraform_version   = var.terraform_version
-  execution_mode      = "remote"
-  working_directory   = "/gcp-gds-bq-processing/"
-  trigger_patterns    = ["/gcp-gds-bq-processing/**/*"]
+  organization      = var.organization
+  workspace_name    = "gcp-gds-bq-processing"
+  workspace_desc    = "GCP project management for the gds-bq-processing production project"
+  workspace_tags    = ["production", "gds-bq-processing", "gcp"]
+  terraform_version = var.terraform_version
+  execution_mode    = "remote"
+  working_directory = "/gcp-gds-bq-processing/"
+  trigger_patterns = [
+    "/gcp-gds-bq-processing/**/*",
+    "/modules/**/*",
+  ]
   global_remote_state = true
   assessments_enabled = true
 
@@ -104,8 +113,7 @@ module "gcp-gds-bq-processing-dev" {
   working_directory = "/gcp-gds-bq-processing-dev/"
   trigger_patterns = [
     "/gcp-gds-bq-processing-dev/**/*",
-    "/modules/gcp-project-init/**/*",
-    "/modules/scheduled-query-monitoring/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -139,7 +147,7 @@ module "gcp-blogs-ga4-analytics" {
   working_directory = "/gcp-blogs-ga4-analytics/"
   trigger_patterns = [
     "/gcp-blogs-ga4-analytics/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -173,7 +181,7 @@ module "gcp-ga4-user-admin-tool-dev" {
   working_directory = "/gcp-ga4-user-admin-tool-dev/"
   trigger_patterns = [
     "/gcp-ga4-user-admin-tool-dev/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -207,7 +215,7 @@ module "gcp-gds-gcp-admin-di" {
   working_directory = "/gcp-gds-gcp-admin-di/"
   trigger_patterns = [
     "/gcp-gds-gcp-admin-di/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -241,7 +249,7 @@ module "gcp-gds-gcp-admin-search" {
   working_directory = "/gcp-gds-gcp-admin-search/"
   trigger_patterns = [
     "/gcp-gds-gcp-admin-search/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -275,7 +283,7 @@ module "gcp-govuk-bigquery-analytics" {
   working_directory = "/gcp-govuk-bigquery-analytics/"
   trigger_patterns = [
     "/gcp-govuk-bigquery-analytics/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -309,7 +317,7 @@ module "gcp-govuk-polling" {
   working_directory = "/gcp-govuk-polling/"
   trigger_patterns = [
     "/gcp-govuk-polling/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -343,7 +351,7 @@ module "gcp-cpto-content-metadata" {
   working_directory = "/gcp-cpto-content-metadata/"
   trigger_patterns = [
     "/gcp-cpto-content-metadata/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -377,7 +385,7 @@ module "gcp-cpto-spam-classifier" {
   working_directory = "/gcp-cpto-spam-classifier/"
   trigger_patterns = [
     "/gcp-cpto-spam-classifier/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -411,7 +419,7 @@ module "gcp-data-insights-experimentation" {
   working_directory = "/gcp-data-insights-experimentation/"
   trigger_patterns = [
     "/gcp-data-insights-experimentation/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -445,7 +453,7 @@ module "gcp-gds-bq-data" {
   working_directory = "/gcp-gds-bq-data/"
   trigger_patterns = [
     "/gcp-gds-bq-data/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -479,8 +487,7 @@ module "gcp-gds-bq-reporting" {
   working_directory = "/gcp-gds-bq-reporting/"
   trigger_patterns = [
     "/gcp-gds-bq-reporting/**/*",
-    "/modules/gcp-project-init/**/*",
-    "/modules/scheduled-query-monitoring/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -514,7 +521,7 @@ module "gcp-gds-ga-archive" {
   working_directory = "/gcp-gds-ga-archive/"
   trigger_patterns = [
     "/gcp-gds-ga-archive/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -548,7 +555,7 @@ module "gcp-gds-looker" {
   working_directory = "/gcp-gds-looker/"
   trigger_patterns = [
     "/gcp-gds-looker/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -582,7 +589,7 @@ module "gcp-gds-social-data" {
   working_directory = "/gcp-gds-social-data/"
   trigger_patterns = [
     "/gcp-gds-social-data/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -616,8 +623,7 @@ module "gcp-govuk-content-data" {
   working_directory = "/gcp-govuk-content-data/"
   trigger_patterns = [
     "/gcp-govuk-content-data/**/*",
-    "/modules/gcp-project-init/**/*",
-    "/modules/scheduled-query-monitoring/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -651,7 +657,7 @@ module "gcp-govuk-govsearch" {
   working_directory = "/gcp-govuk-govsearch/"
   trigger_patterns = [
     "/gcp-govuk-govsearch/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -685,7 +691,7 @@ module "gcp-govuk-publishing" {
   working_directory = "/gcp-govuk-publishing/"
   trigger_patterns = [
     "/gcp-govuk-publishing/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -719,7 +725,7 @@ module "gcp-govuk-s3-mirror" {
   working_directory = "/gcp-govuk-s3-mirror/"
   trigger_patterns = [
     "/gcp-govuk-s3-mirror/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -753,7 +759,7 @@ module "gcp-govuk-user-feedback" {
   working_directory = "/gcp-govuk-user-feedback/"
   trigger_patterns = [
     "/gcp-govuk-user-feedback/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -787,7 +793,7 @@ module "gcp-sde-analysis" {
   working_directory = "/gcp-sde-analysis/"
   trigger_patterns = [
     "/gcp-sde-analysis/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -821,7 +827,7 @@ module "gcp-govuk-user-feedback-dev" {
   working_directory = "/gcp-govuk-user-feedback-dev/"
   trigger_patterns = [
     "/gcp-govuk-user-feedback-dev/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
