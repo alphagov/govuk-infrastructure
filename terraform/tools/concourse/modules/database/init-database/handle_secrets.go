@@ -10,52 +10,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// needsSecretRecovery returns true if UserSecretARN lacks a valid AWSCURRENT payload
-// or has a leftover AWSPENDING stage from an incomplete prior run.
-func (h *Handler) needsSecretRecovery(ctx context.Context, secretARN, expectedUsername string) (bool, error) {
-	desc, err := h.smClient.DescribeSecret(ctx, &secretsmanager.DescribeSecretInput{
-		SecretId: aws.String(secretARN),
-	})
-	if err != nil {
-		return false, fmt.Errorf("failed to describe UserSecretARN: %w", err)
-	}
-
-	hasCurrent := false
-	for _, stages := range desc.VersionIdsToStages {
-		for _, stage := range stages {
-			if stage == stagePending {
-				// Prior run left an unpromoted/uncleaned AWSPENDING version behind
-				return true, nil
-			}
-			if stage == stageCurrent {
-				hasCurrent = true
-			}
-		}
-	}
-
-	if !hasCurrent {
-		return true, nil
-	}
-
-	currentOut, err := h.smClient.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{
-		SecretId:     aws.String(secretARN),
-		VersionStage: aws.String(stageCurrent),
-	})
-	if err != nil {
-		return false, fmt.Errorf("failed to read %s from UserSecretARN: %w", stageCurrent, err)
-	}
-	if currentOut.SecretString == nil {
-		return true, nil
-	}
-
-	var creds RDSSecret
-	if err := json.Unmarshal([]byte(*currentOut.SecretString), &creds); err != nil {
-		return true, nil
-	}
-
-	return creds.Username != expectedUsername || creds.Password == "", nil
-}
-
 // stagePendingSecret inspects existing stages, clears any orphaned AWSPENDING label,
 // and writes the new credentials exclusively under the AWSPENDING stage.
 func (h *Handler) stagePendingSecret(ctx context.Context, secretARN string, creds RDSSecret) (string, string, error) {
