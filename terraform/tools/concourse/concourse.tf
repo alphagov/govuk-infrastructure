@@ -39,7 +39,7 @@ resource "helm_release" "concourse" {
       customPgData = "/var/lib/postgresql/data/18"
       auth = {
         user     = local.db_creds["user"]
-        password = local.db_cred["password"]
+        password = local.db_creds["password"]
         database = local.db_creds["dbname"]
       }
     }
