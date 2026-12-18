@@ -419,27 +419,29 @@ resource "aws_wafv2_web_acl" "ckan" {
     }
   }
   rule {
-    name     = "ckan-non-api-rate-limit-challenge"
+    name     = "ckan-non-api-rate-limit-block"
     priority = 2
     action {
-      challenge {
-        custom_request_handling {
-          insert_header {
+      block {
+        custom_response {
+          response_code            = 429
+          custom_response_body_key = "ckan-rate-limit-429"
+          response_header {
             name  = "Retry-After"
-            value = "30"
+            value = "300"
+          }
+          response_header {
+            name  = "Cache-Control"
+            value = "max-age=0, private"
           }
         }
       }
     }
     statement {
       rate_based_statement {
-        limit              = local.ckan_non_api_rate_limit.challenge
+        limit              = local.ckan_non_api_rate_limit.block
         aggregate_key_type = "IP"
-        # CKAN traffic does NOT go through Fastly CDN (unlike Find)
-        # It goes directly to ALB, so we use source IP for rate limiting
-        # No forwarded_ip_config needed as there's no CDN in front
 
-        # Only apply rate limiting to CKAN hostname requests
         scope_down_statement {
           and_statement {
             statement {
@@ -475,7 +477,7 @@ resource "aws_wafv2_web_acl" "ckan" {
     }
     visibility_config {
       cloudwatch_metrics_enabled = true
-      metric_name                = "ckan-non-api-rate-limit-challenge"
+      metric_name                = "ckan-non-api-rate-limit-block"
       sampled_requests_enabled   = true
     }
   }
