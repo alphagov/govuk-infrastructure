@@ -19,7 +19,7 @@ resource "aws_lambda_function" "init_db_user" {
   function_name = "${var.environment_name}-init-db-user"
   description   = "Creates / synchronises the Concourse DB user in the ${var.environment_name} environment"
 
-  role = aws_iam_role.db_user_lambda.arn
+  role = aws_iam_role.db_user_lambdas.arn
 
   filename         = data.archive_file.go_lambda_zip.output_path
   source_code_hash = data.archive_file.go_lambda_zip.output_base64sha256
@@ -46,7 +46,7 @@ resource "aws_lambda_function" "rotate_db_user" {
   function_name = "${var.environment_name}-rotate-db-user-secret"
   description   = "Rotates the credentials of the Concourse DB user in the ${var.environment_name} environment"
 
-  role = aws_iam_role.rotate_db_user_lambda.arn
+  role = aws_iam_role.db_user_lambdas.arn
 
   package_type = "Zip"
   filename     = data.archive_file.rotate_db_user_script.output_path
