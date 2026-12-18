@@ -16,7 +16,6 @@ resource "aws_rds_cluster" "cluster" {
     min_capacity = 128.0
   }
 
-  allocated_storage = 250
   storage_encrypted = true
 
   backup_retention_period     = 30

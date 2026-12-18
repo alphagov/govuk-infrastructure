@@ -5,7 +5,6 @@ resource "aws_secretsmanager_secret" "db_user" {
 
 resource "aws_secretsmanager_secret_rotation" "db_user_rotation" {
   secret_id           = aws_secretsmanager_secret.db_user.id
-  rotate_immediately  = true
   rotation_lambda_arn = aws_lambda_function.rotate_db_user.arn
 
   rotation_rules {
@@ -40,6 +39,8 @@ resource "aws_lambda_function" "init_db_user" {
       LOG_LEVEL = "info"
     }
   }
+
+  depends_on = [aws_iam_role_policy.db_user_actions]
 }
 
 resource "aws_lambda_function" "rotate_db_user" {
@@ -59,6 +60,8 @@ resource "aws_lambda_function" "rotate_db_user" {
   }
 
   timeout = 30
+
+  depends_on = [aws_iam_role_policy.db_user_actions]
 }
 
 resource "aws_security_group" "db_user_lambdas" {

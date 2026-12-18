@@ -24,6 +24,7 @@ func (h *Handler) reconcileDatabaseUsers(
 	if err != nil {
 		return "", "", "", fmt.Errorf("failed to start transaction: %w", err)
 	}
+
 	defer tx.Rollback(ctx)
 
 	// If the transaction fails after staging AWSPENDING, clean up the pending secret version.
@@ -91,19 +92,6 @@ func resetRolePermissions(ctx context.Context, tx pgx.Tx, roleName string) error
 	return nil
 }
 
-func resetRolePermissionsWithPassword(ctx context.Context, tx pgx.Tx, roleName, password string) error {
-	quotedIdent := pgx.Identifier{roleName}.Sanitize()
-	ddl := fmt.Sprintf(
-		"ALTER ROLE %s WITH LOGIN NOSUPERUSER CREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '%s'",
-		quotedIdent,
-		password,
-	)
-	if _, err := tx.Exec(ctx, ddl); err != nil {
-		return fmt.Errorf("failed to reset permissions and password for role %s: %w", roleName, err)
-	}
-	return nil
-}
-
 func buildUserSecret(username, password string, masterCreds RDSSecret) RDSSecret {
 	return RDSSecret{
 		Engine:               masterCreds.Engine,
@@ -148,25 +136,6 @@ func setPassword(ctx context.Context, tx pgx.Tx, h *Handler, masterCreds RDSSecr
 		return &Password{"created", pendingVersionID, prevCurrentVersionID}, nil
 	}
 
-	needsSecretSync, err := h.needsSecretRecovery(ctx, userSecretARN, username)
-	if err != nil {
-		return nil, err
-	}
-
-	if needsSecretSync {
-		if err := resetRolePermissionsWithPassword(ctx, tx, username, newPassword); err != nil {
-			return nil, err
-		}
-
-		// Replaces any orphaned AWSPENDING version and stages the synchronized password
-		pendingVersionID, prevCurrentVersionID, err := h.stagePendingSecret(ctx, userSecretARN, buildUserSecret(username, newPassword, masterCreds))
-		if err != nil {
-			return nil, err
-		}
-		return &Password{"recovered_credentials", pendingVersionID, prevCurrentVersionID}, nil
-
-	}
-
 	if err := resetRolePermissions(ctx, tx, username); err != nil {
 		return nil, err
 	}
@@ -176,6 +145,7 @@ func setPassword(ctx context.Context, tx pgx.Tx, h *Handler, masterCreds RDSSecr
 
 func handleClone(ctx context.Context, tx pgx.Tx, cloneUsername string) (cloneAction string, err error) {
 	// Handle clone user: reset permissions ONLY if it already exists
+	// TODO: create the _clone user here and let the rotation lambda pick it up
 	cloneExists, err := roleExists(ctx, tx, cloneUsername)
 	if err != nil {
 		return "", err
