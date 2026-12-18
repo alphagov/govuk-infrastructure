@@ -42,9 +42,9 @@ output "ckan_cloudwatch_log_group" {
 output "ckan_waf_rate_limits" {
   description = "Current rate limit configuration for CKAN WAF"
   value = {
-    environment = var.govuk_environment
-    warning     = local.ckan_rate_limits.warning
-    block       = local.ckan_rate_limits.block
+    environment   = var.govuk_environment
+    warning       = local.ckan_rate_limits.warning
+    block         = local.ckan_rate_limits.block
     non_api_block = local.ckan_non_api_rate_limit.block
   }
 }
