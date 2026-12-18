@@ -179,6 +179,8 @@ Other Sidekiq logs (e.g. publishing-api's `Unlocked` messages) also put an objec
 
 The job object isn't moved into `logjson_sidekiq_object`, because fields such as `lock_args` mix strings, booleans and arrays, which would cause new mapping conflicts there. Logit doesn't allow the `ruby` filter, so the object can't be converted to a JSON string either.
 
+Any other object left in `logjson_message` (e.g. the `doc_recall`, `doc_precision` and `doc_ndcg` metrics logged by the `search-api-v2-beta-features-rpt-binary-metrics` cron job) is renamed to `logjson_message_object`, so it is no longer rejected by the `keyword` mapping. If other apps log differently typed objects in `message`, they will share that field, so watch for new conflicts there.
+
 ### Fields with conflicting types
 
 OpenSearch sets the type of each field in a daily index (e.g. `filebeat-2026.11.19`) from the first document of the day that contains it. All apps share the `logjson` object, so when two apps send the same field with different types, the later type is rejected for the rest of the day and those logs go to the dead letter queue. Which apps lose logs can change from day to day, depending on which one logs first after midnight.
@@ -190,6 +192,9 @@ These fields are renamed to a `_text` field when they aren't numeric, so the ori
 | `logjson.status` | `200` (nginx, Ruby apps) | a non-numeric string (email-alert-frontend) | `logjson.status_text` |
 | `logjson.ts` | `1795108151.7868207` (zap apps, e.g. gatekeeper) | `"2026-11-19T17:07:57Z"` (controller-runtime apps, e.g. aws-load-balancer-controller) | `logjson.ts_text` |
 | `logjson.duration` | `0.031` | `"1.518508839s"` (Go durations, e.g. gatekeeper) | `logjson.duration_text` |
+| `logjson.job.retry` | `5` (Sidekiq jobs with a retry count) | `true` (Sidekiq jobs with the default retry, e.g. content-data-api) | `logjson.job.retry_text` |
+
+`logjson.job.retry` is a boolean in some Sidekiq logs, which Logstash regex conditionals can't match. It is converted to a string first, renamed if it contains a non-digit, and otherwise converted back to an integer, so that a numeric value is never indexed as text.
 
 For example, aws-load-balancer-controller logs:
 
