@@ -23,15 +23,13 @@ resource "aws_rds_cluster" "cluster" {
   auto_minor_version_upgrade  = true
   apply_immediately           = false
 
-  database_insights_mode                = "advanced"
+  database_insights_mode                = "standard"
   performance_insights_enabled          = true
   performance_insights_retention_period = 31
 
   db_subnet_group_name            = aws_db_subnet_group.concourse.name
-  db_cluster_parameter_group_name = aws_db_parameter_group.concourse.name
+  db_cluster_parameter_group_name = aws_rds_cluster_parameter_group.cluster_concourse
   vpc_security_group_ids          = var.database_security_group_ids
-
-  # You can't enable the Advanced mode of Database Insights until you set the retention period for Performance Insights to at least 31 days.
 }
 
 resource "aws_rds_cluster_instance" "instance" {
@@ -52,4 +50,15 @@ resource "aws_db_subnet_group" "concourse" {
 resource "aws_db_parameter_group" "concourse" {
   name   = "${var.environment_name}-concourse-db"
   family = "aurora-postgresql18"
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "aws_rds_cluster_parameter_group" "cluster_concourse" {
+  name   = "${var.environment_name}-cluster-concourse-db"
+  family = "aurora-postgresql18"
+  lifecycle {
+    create_before_destroy = true
+  }
 }
