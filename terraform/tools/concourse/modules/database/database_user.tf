@@ -187,6 +187,6 @@ data "archive_file" "rotate_db_user_script" {
 
 data "archive_file" "go_lambda_zip" {
   type        = "zip"
-  source_file = "${path.module}/dist/bootstrap"
-  output_path = "${path.module}/dist/function.zip"
+  source_file = "${path.module}/init-database/dist/bootstrap"
+  output_path = "${path.module}/init-database/dist/function.zip"
 }
