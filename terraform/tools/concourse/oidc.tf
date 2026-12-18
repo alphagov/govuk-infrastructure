@@ -1,5 +1,5 @@
 locals {
-  oidc_name = "concourse.tools.govuk.digital"
+  oidc_name      = "concourse.tools.govuk.digital"
   oidc_client_id = "aws.oidc.${local.oidc_name}"
 }
 resource "aws_iam_openid_connect_provider" "oidc_provider" {
@@ -7,10 +7,12 @@ resource "aws_iam_openid_connect_provider" "oidc_provider" {
   client_id_list = [
     local.oidc_client_id
   ]
+
+  depends_on = [helm_release.concourse]
 }
 
 resource "aws_iam_role" "worker_role" {
-  name = "concourse-worker-role"
+  name               = "concourse-worker-role"
   assume_role_policy = data.aws_iam_policy_document.worker_assume_role_policy.json
 }
 
