@@ -22,7 +22,7 @@ const (
 
 func (h *Handler) HandleRequest(ctx context.Context, event Event) (*Response, error) {
 	// 1. Fetch master credentials from Secrets Manager
-	connURL, masterCreds, err := initValues(ctx, event, h)
+	connURL, masterCreds, err := fetchMasterCredsFromSM(ctx, event, h)
 	if err != nil {
 		return nil, fmt.Errorf("failed initialise required values: %w", err)
 	}

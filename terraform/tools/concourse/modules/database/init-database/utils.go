@@ -26,7 +26,7 @@ func generateAlphanumericPassword(length int) (string, error) {
 	return string(result), nil
 }
 
-func initValues(ctx context.Context, event Event, h *Handler) (*url.URL, *RDSSecret, error) {
+func fetchMasterCredsFromSM(ctx context.Context, event Event, h *Handler) (*url.URL, *RDSSecret, error) {
 	if event.MasterSecretARN == "" {
 		return nil, nil, fmt.Errorf("masterSecretARN is required")
 	}
