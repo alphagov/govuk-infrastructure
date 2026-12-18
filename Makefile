@@ -31,3 +31,7 @@ lint_docs:
   	  	1>&2 echo -e "\tmake lint_docs LINT_DOCS=./docs/README.md WATCH_DOCS=true"; \
 	fi; \
 	exit $${EXIT_CODE};
+
+.PHONY: list_renovate_deps
+list_renovate_deps:
+	npx --package renovate -- renovate --platform=local --dry-run=extract --report-type=json
