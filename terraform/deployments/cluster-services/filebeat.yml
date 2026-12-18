@@ -30,10 +30,12 @@ filebeat.inputs:
             - container.runtime
             - log
             - kubernetes.labels.app
+            - kubernetes.labels.app_kubernetes_io/arch
             - kubernetes.labels.app_kubernetes_io/instance
             - kubernetes.labels.app_kubernetes_io/managed-by
             - kubernetes.labels.helm_sh/chart
             - kubernetes.labels.pod-template-hash
+            - kubernetes.labels.topology_kubernetes_io/region
             - kubernetes.namespace_labels
             - kubernetes.namespace_uid
             - kubernetes.node.hostname
@@ -43,6 +45,8 @@ filebeat.inputs:
             - kubernetes.node.labels.eks_amazonaws_com/capacityType
             - kubernetes.node.labels.eks_amazonaws_com/nodegroup
             - kubernetes.node.labels.eks_amazonaws_com/nodegroup-image
+            - kubernetes.node.labels.eks_amazonaws_com/sourceLaunchTemplateId
+            - kubernetes.node.labels.eks_amazonaws_com/sourceLaunchTemplateVersion
             - kubernetes.node.labels.failure-domain_beta_kubernetes_io/region
             - kubernetes.node.labels.failure-domain_beta_kubernetes_io/zone
             - kubernetes.node.labels.k8s_io/cloud-provider-aws
@@ -51,6 +55,7 @@ filebeat.inputs:
             - kubernetes.node.labels.kubernetes_io/os
             - kubernetes.node.labels.node_kubernetes_io/instance-type
             - kubernetes.node.labels.topology_ebs_csi_aws_com/zone
+            - kubernetes.node.labels.topology_k8s_aws/zone-id
             - kubernetes.node.labels.topology_kubernetes_io/region
             - kubernetes.node.uid
             - kubernetes.pod.uid
