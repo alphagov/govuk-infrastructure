@@ -19,10 +19,10 @@ locals {
     warning = 400
     block   = 500
   }
-  # CKAN non API rate limits
-  # All envs: 100 challenge over 5 minutes
+  # CKAN non API rate limits - block crawlers on dataset/organization/harvest pages
+  # All envs: 100 requests per 5 minutes then block
   ckan_non_api_rate_limit = {
-    challenge = 100
+    block = 100
   }
 }
 
