@@ -1,6 +1,3 @@
-locals {
-  db_creds = jsondecode(data.aws_secretsmanager_secret_version.db_user_val.secret_string)
-}
 resource "kubernetes_namespace_v1" "concourse" {
   metadata {
     name = "concourse"
@@ -17,15 +14,6 @@ resource "kubernetes_namespace_v1" "concourse" {
   depends_on = [module.database]
 }
 
-data "aws_secretsmanager_secret" "db_user" {
-  arn = module.database.db_user_creds_arn
-}
-
-data "aws_secretsmanager_secret_version" "db_user_val" {
-  secret_id = data.aws_secretsmanager_secret.db_user.id
-}
-
-
 resource "helm_release" "concourse" {
   name       = "concourse"
   repository = "https://concourse-charts.storage.googleapis.com"
@@ -34,27 +22,12 @@ resource "helm_release" "concourse" {
   namespace  = kubernetes_namespace_v1.concourse.id
   # timeout          = var.helm_timeout_seconds
   values = [yamlencode({
-    postgresql = {
-      enabled      = false
-      customPgData = "/var/lib/postgresql/data/18"
-      auth = {
-        user     = local.db_creds["user"]
-        password = local.db_creds["password"]
-        database = local.db_creds["dbname"]
-      }
-    }
     concourse = {
       web = {
         externalUrl = "https://concourse.tools.govuk.digital"
       }
     }
     web = {
-      postgres = {
-        host    = local.db_creds["host"]
-        port    = local.db_creds["port"]
-        sslmode = "required"
-      }
-
       ingress = {
         enabled = true
         annotations = {
@@ -80,10 +53,28 @@ resource "helm_release" "concourse" {
           valueFrom = {
             secretKeyRef = {
               name = kubernetes_secret_v1.concourse_local_user_password.metadata[0].name
-              key  = "value"
+              key  = "host"
             }
           }
-          name = "CONCOURSE_ADD_LOCAL_USER"
+          name = "CONCOURSE_POSTGRES_HOST"
+        },
+        {
+          valueFrom = {
+            secretKeyRef = {
+              name = kubernetes_secret_v1.concourse_local_user_password.metadata[0].name
+              key  = "user"
+            }
+          }
+          name = "CONCOURSE_POSTGRES_USER"
+        },
+        {
+          valueFrom = {
+            secretKeyRef = {
+              name = kubernetes_secret_v1.concourse_local_user_password.metadata[0].name
+              key  = "password"
+            }
+          }
+          name = "CONCOURSE_POSTGRES_PASSWORD"
         }
       ]
     }
