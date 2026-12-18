@@ -97,7 +97,6 @@ module "govuk_ai_graph_tools_irsa_role" {
 
   policies = {
     opensearch                                                             = aws_iam_policy.govuk_ai_graph_tools_opensearch_policy[0].arn
-    neptune                                                                = data.tfe_outputs.neptune[0].nonsensitive_values.neptune_policy_arn["ai_accelerator"],
     "${aws_iam_policy.govuk_ai_graph_tools_s3_access_policy[0].name}"      = aws_iam_policy.govuk_ai_graph_tools_s3_access_policy[0].arn,
     "${aws_iam_policy.govuk_ai_graph_tools_bedrock_access_policy[0].name}" = aws_iam_policy.govuk_ai_graph_tools_bedrock_access_policy[0].arn
   }

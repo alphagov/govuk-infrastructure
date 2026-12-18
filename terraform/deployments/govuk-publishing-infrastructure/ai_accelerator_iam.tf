@@ -97,7 +97,6 @@ module "govuk_reports_iam_role" {
 
   policies = {
     opensearch                                                             = aws_iam_policy.govuk_ai_accelerator_opensearch_policy[0].arn
-    neptune                                                                = data.tfe_outputs.neptune[0].nonsensitive_values.neptune_policy_arn["ai_accelerator"],
     "${aws_iam_policy.govuk_ai_accelerator_s3_access_policy[0].name}"      = aws_iam_policy.govuk_ai_accelerator_s3_access_policy[0].arn,
     "${aws_iam_policy.govuk_ai_accelerator_bedrock_access_policy[0].name}" = aws_iam_policy.govuk_ai_accelerator_bedrock_access_policy[0].arn
   }
