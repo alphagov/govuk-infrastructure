@@ -9,7 +9,7 @@ resource "aws_rds_cluster" "cluster" {
   deletion_protection      = true
 
   manage_master_user_password = true
-  master_username             = "concourse-root-user"
+  master_username             = "concourse_root_user"
 
   serverlessv2_scaling_configuration {
     min_capacity = 1.0
