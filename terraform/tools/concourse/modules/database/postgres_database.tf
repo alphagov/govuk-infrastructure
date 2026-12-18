@@ -12,8 +12,8 @@ resource "aws_rds_cluster" "cluster" {
   master_username             = "concourse-root-user"
 
   serverlessv2_scaling_configuration {
-    max_capacity = 1.0
-    min_capacity = 128.0
+    min_capacity = 1.0
+    max_capacity = 128.0
   }
 
   storage_encrypted = true
