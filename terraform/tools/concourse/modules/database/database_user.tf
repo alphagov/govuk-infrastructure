@@ -40,7 +40,6 @@ resource "aws_lambda_function" "init_db_user" {
     }
   }
 
-  depends_on = [aws_iam_role_policy.db_user_actions]
 }
 
 resource "aws_lambda_function" "rotate_db_user" {
@@ -61,7 +60,6 @@ resource "aws_lambda_function" "rotate_db_user" {
 
   timeout = 30
 
-  depends_on = [aws_iam_role_policy.db_user_actions]
 }
 
 resource "aws_security_group" "db_user_lambdas" {
