@@ -1,9 +1,14 @@
 locals {
   route_create_timeout = "5m"
 
-  public_subnet_prefix_size        = 8
-  private_subnet_prefix_size       = 8
-  control_plane_subnet_prefix_size = 12
+
+  block_of_256 = 8
+  block_of_128 = 12
+
+  private_subnet_prefix_size            = local.block_of_256
+  public_subnet_prefix_size             = local.block_of_256
+  control_plane_subnet_prefix_size      = local.block_of_128
+  concourse_database_subnet_prefix_size = local.block_of_128
 
   # subdivide network range into /24 and and /28 blocks
   all_subnet_ranges = cidrsubnets(
@@ -22,11 +27,20 @@ locals {
     local.control_plane_subnet_prefix_size,
     local.control_plane_subnet_prefix_size,
     local.control_plane_subnet_prefix_size,
+
+    # concourse database; 1 per az
+    local.concourse_database_subnet_prefix_size,
+    local.concourse_database_subnet_prefix_size,
+    local.concourse_database_subnet_prefix_size
   )
 
+  # NOTE: Do not rearrange these, Rearranging the indices picked for each subnet will change which CIDR allocations
+  #       they get, which will break things in a running environment.
+  #       Append only.
   public_subnets        = [local.all_subnet_ranges[0], local.all_subnet_ranges[1], local.all_subnet_ranges[2]]
   private_subnets       = [local.all_subnet_ranges[3], local.all_subnet_ranges[4], local.all_subnet_ranges[5]]
   control_plane_subnets = [local.all_subnet_ranges[6], local.all_subnet_ranges[7], local.all_subnet_ranges[8]]
+  concourse_db_subnets  = [local.all_subnet_ranges[9], local.all_subnet_ranges[10], local.all_subnet_ranges[11]]
 
   subnets_config = {
     public = {
@@ -43,6 +57,11 @@ locals {
       "eu-west-1a" = local.control_plane_subnets[0],
       "eu-west-1b" = local.control_plane_subnets[1],
       "eu-west-1c" = local.control_plane_subnets[2],
+    }
+    conocurse_db = {
+      "eu-west-1a" = local.concourse_db_subnets[0],
+      "eu-west-1b" = local.concourse_db_subnets[1],
+      "eu-west-1c" = local.concourse_db_subnets[2]
     }
   }
 }
@@ -159,4 +178,30 @@ resource "aws_route" "private_nat" {
   destination_cidr_block = "0.0.0.0/0"
   nat_gateway_id         = aws_nat_gateway.regional_nat.id
   timeouts { create = local.route_create_timeout }
+}
+
+# Concourse database subnets and associated resources. These subnets host
+# the database instances belonging to the Aurora serverless database.
+# The route table deliberately has no route out of the VPC.
+resource "aws_subnet" "concourse_db" {
+  for_each          = local.subnets_config.conocurse_db
+  vpc_id            = aws_vpc.vpc.id
+  cidr_block        = each.value
+  availability_zone = each.key
+
+  tags = {
+    Name = "${var.environment_name}-conocurse-db-${each.key}"
+  }
+}
+
+resource "aws_route_table" "concourse_db" {
+  for_each = local.subnets_config.conocurse_db
+  vpc_id   = aws_vpc.vpc.id
+  tags     = { Name = "${var.environment_name}-concourse-db-${each.key}" }
+}
+
+resource "aws_route_table_association" "concourse_db" {
+  for_each       = local.subnets_config.conocurse_db
+  subnet_id      = aws_subnet.concourse_db[each.key].id
+  route_table_id = aws_route_table.concourse_db[each.key].id
 }
