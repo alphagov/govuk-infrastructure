@@ -40,6 +40,11 @@ resource "aws_lambda_function" "init_db_user" {
     }
   }
 
+  depends_on = [
+    aws_rds_cluster.cluster,
+    aws_secretsmanager_secret.db_user
+  ]
+
 }
 
 resource "aws_lambda_function" "rotate_db_user" {
@@ -60,6 +65,10 @@ resource "aws_lambda_function" "rotate_db_user" {
 
   timeout = 30
 
+  depends_on = [
+    aws_rds_cluster.cluster,
+    aws_secretsmanager_secret.db_user
+  ]
 }
 
 resource "aws_security_group" "db_user_lambdas" {
