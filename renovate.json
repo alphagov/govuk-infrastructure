@@ -147,10 +147,10 @@
         {
             "customType": "regex",
             "managerFilePatterns": [
-                "\\.github/workflows/.*\\.yml"
+                "/\\.github/workflows/.*\\.yml/"
             ],
             "matchStrings": [
-                "(?<depName>ghcr\\.io\\/trufflesecurity\\/trufflehog):(?<currentValue>.*)@(?<currentDigest>.*) \\\\"
+                "\\s+(?<depName>ghcr\\.io\\/trufflesecurity\\/trufflehog):(?<currentValue>.*)@(?<currentDigest>.*) \\\\"
             ],
             "datasourceTemplate": "docker"
         }
