@@ -9,7 +9,7 @@ resource "aws_rds_cluster" "cluster" {
   deletion_protection      = true
 
   manage_master_user_password = true
-  master_username             = "concourse_root_user"
+  master_username             = "concourse-root-user"
 
   serverlessv2_scaling_configuration {
     min_capacity = 1.0
@@ -23,12 +23,12 @@ resource "aws_rds_cluster" "cluster" {
   auto_minor_version_upgrade  = true
   apply_immediately           = false
 
-  database_insights_mode                = "standard"
+  database_insights_mode                = "advanced"
   performance_insights_enabled          = true
   performance_insights_retention_period = 31
 
   db_subnet_group_name            = aws_db_subnet_group.concourse.name
-  db_cluster_parameter_group_name = aws_rds_cluster_parameter_group.cluster_concourse
+  db_cluster_parameter_group_name = aws_rds_cluster_parameter_group.concourse.name
   vpc_security_group_ids          = var.database_security_group_ids
 }
 
@@ -55,8 +55,8 @@ resource "aws_db_parameter_group" "concourse" {
   }
 }
 
-resource "aws_rds_cluster_parameter_group" "cluster_concourse" {
-  name   = "${var.environment_name}-cluster-concourse-db"
+resource "aws_rds_cluster_parameter_group" "concourse" {
+  name   = "${var.environment_name}-concourse-db"
   family = "aurora-postgresql18"
   lifecycle {
     create_before_destroy = true
