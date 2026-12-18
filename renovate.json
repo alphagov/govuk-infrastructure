@@ -143,6 +143,16 @@
                 "repository\\s+=\\s+\"(?<depName>quay\\.io\\/argoproj\\/argocd)\"\\s+tag\\s+=\\s+\"(?<currentValue>v[0-9.]+)\""
             ],
             "datasourceTemplate": "docker"
+        },
+        {
+            "customType": "regex",
+            "managerFilePatterns": [
+                "\\.github/workflows/.*\\.yml"
+            ],
+            "matchStrings": [
+                "(?<depName>ghcr\\.io\\/trufflesecurity\\/trufflehog):(?<currentValue>.*)@(?<currentDigest>.*) \\\\"
+            ],
+            "datasourceTemplate": "docker"
         }
     ]
 }
