@@ -9,7 +9,7 @@ resource "aws_rds_cluster" "cluster" {
   deletion_protection      = true
 
   manage_master_user_password = true
-  master_username             = "concourse-root-user"
+  master_username             = "concourse_root_user"
 
   serverlessv2_scaling_configuration {
     min_capacity = 1.0
@@ -23,7 +23,7 @@ resource "aws_rds_cluster" "cluster" {
   auto_minor_version_upgrade  = true
   apply_immediately           = false
 
-  database_insights_mode                = "advanced"
+  database_insights_mode                = "standard"
   performance_insights_enabled          = true
   performance_insights_retention_period = 31
 
