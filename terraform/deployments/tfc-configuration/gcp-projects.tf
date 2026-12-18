@@ -861,7 +861,7 @@ module "gcp-end-to-end-journeys" {
   working_directory = "/gcp-end-to-end-journeys/"
   trigger_patterns = [
     "/gcp-end-to-end-journeys/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*",
   ]
   global_remote_state = true
   assessments_enabled = true
@@ -895,7 +895,7 @@ module "gcp-govuk-conquag-data" {
   working_directory = "/gcp-govuk-conquag-data/"
   trigger_patterns = [
     "/gcp-govuk-conquag-data/**/*",
-    "/modules/gcp-project-init/**/*",
+    "/modules/**/*"
   ]
   global_remote_state = true
   assessments_enabled = true
