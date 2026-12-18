@@ -7,7 +7,6 @@ resource "aws_rds_cluster" "cluster" {
   engine_mode              = "provisioned"
   cluster_scalability_type = "standard"
   deletion_protection      = true
-  publicly_accessible      = false
 
   manage_master_user_password = true
   master_username             = "concourse-root-user"

@@ -94,7 +94,7 @@ resource "kubernetes_secret_v1" "concourse_local_user_password" {
 
   metadata {
     name      = "concourse-web-user"
-    namespace = "concourse"
+    namespace = kubernetes_namespace_v1.concourse.id
   }
   data = {
     value = "admin:${random_password.concourse_local_user_password.result}"
