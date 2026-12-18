@@ -26,7 +26,7 @@ resource "aws_lambda_function" "init_db_user" {
   package_type     = "Zip"
   handler          = "bootstrap"
   runtime          = "provided.al2023"
-  architectures    = ["arm64"] # Graviton2; change to ["x86_64"] if building for amd64
+  architectures    = ["arm64"] # Graviton2
   memory_size      = 128
   timeout          = 10
 
