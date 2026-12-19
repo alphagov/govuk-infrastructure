@@ -1,6 +1,5 @@
 module "chatbot_role" {
-  source    = "../../shared-modules/chatbot-slack-notifications-iam"
-  owner_tag = "govuk-platform"
+  source = "../../shared-modules/chatbot-slack-notifications-iam"
 }
 
 resource "aws_chatbot_slack_channel_configuration" "govuk_publishing_infra_s3_replication_alerts" {
