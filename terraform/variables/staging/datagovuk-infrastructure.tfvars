@@ -1,3 +1,2 @@
 # Variables for the datagovuk-infrastructure-staging workspace
-enable_cross_account_database_backup_sync               = true
-cross_account_database_backup_sync_target_s3_bucket_arn = "arn:aws:s3:::staging-account-ckan-backup"
+enable_cross_account_database_backup_sync = false
