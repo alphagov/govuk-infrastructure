@@ -8,9 +8,7 @@
 
 ## Inputs
 
-| Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
-| <a name="input_owner_tag"></a> [owner\_tag](#input\_owner\_tag) | Value for 'Owner' tag of managed resources | `string` | n/a | yes |
+No inputs.
 
 ## Outputs
 

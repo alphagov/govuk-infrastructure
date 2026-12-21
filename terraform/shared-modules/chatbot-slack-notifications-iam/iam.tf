@@ -17,7 +17,6 @@ resource "aws_iam_role" "chatbot_role" {
 
   tags = {
     Name      = "ChatbotSlackRole-${random_id.chatbot_id.id}"
-    Owner     = var.owner_tag
     Terraform = "true"
   }
 }
