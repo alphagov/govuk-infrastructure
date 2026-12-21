@@ -6,3 +6,7 @@ output "deployable_repo_names" {
 output "repository_ids" {
   value = [for repo in github_repository.govuk_repos : repo.id]
 }
+
+output "all_repo_names" {
+  value = data.github_repositories.govuk.names
+}
