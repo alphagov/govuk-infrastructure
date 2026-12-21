@@ -18,7 +18,7 @@ resource "helm_release" "external_secrets" {
   name             = "external-secrets"
   repository       = "https://charts.external-secrets.io"
   chart            = "external-secrets"
-  version          = "2.15.0"
+  version          = "3.0.0"
   namespace        = kubernetes_namespace_v1.external_secrets.id
   create_namespace = false
   values = [yamlencode({
