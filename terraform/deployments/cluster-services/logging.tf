@@ -35,7 +35,7 @@ resource "helm_release" "filebeat" {
     filebeatConfig = {
       "filebeat.yml" = yamlencode(yamldecode(file("${path.module}/filebeat.yml")))
     }
-    imageTag = "8.19.26"
+    imageTag = "8.19.27"
     clusterRoleRules = [
       {
         apiGroups = [""]
