@@ -106,6 +106,26 @@ resource "aws_lambda_function" "rotate_db_user" {
   ]
 }
 
+resource "aws_lambda_resource_policy" "rotate_db_user" {
+  resource_arn = aws_lambda_function.rotate_db_user.arn
+  policy       = data.aws_iam_policy_document.rotate_db_user_fn_policy.json
+}
+
+data "aws_iam_policy_document" "rotate_db_user_fn_policy" {
+  statement {
+    sid    = "AllowInvokeFromS3"
+    effect = "Allow"
+
+    principals {
+      type = "Service"
+      identifiers = ["secretsmanager.amazonaws.com"]
+    }
+
+    actions = ["lambda:InvokeFunction"]
+    resources = [aws_lambda_function.rotate_db_user.arn]
+  }
+}
+
 resource "aws_security_group" "db_user_lambdas" {
   name        = "${aws_lambda_function.rotate_db_user.function_name}-sg"
   description = "Outbound-only access for Secrets Manager rotation Lambda to Aurora and Secrets Manager VPC endpoint"
