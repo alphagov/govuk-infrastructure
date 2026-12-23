@@ -9,6 +9,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+const ROLE_PERMISSIONS = "LOGIN NOSUPERUSER CREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS"
+
 func (h *Handler) reconcileDatabaseUsers(
 	ctx context.Context,
 	conn *pgx.Conn,
@@ -83,8 +85,9 @@ func roleExists(ctx context.Context, tx pgx.Tx, roleName string) (bool, error) {
 func resetRolePermissions(ctx context.Context, tx pgx.Tx, roleName string) error {
 	quotedIdent := pgx.Identifier{roleName}.Sanitize()
 	ddl := fmt.Sprintf(
-		"ALTER ROLE %s WITH LOGIN NOSUPERUSER CREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS",
+		"ALTER ROLE %s WITH %s",
 		quotedIdent,
+		ROLE_PERMISSIONS,
 	)
 	if _, err := tx.Exec(ctx, ddl); err != nil {
 		return fmt.Errorf("failed to reset permissions for role %s: %w", roleName, err)
@@ -118,8 +121,9 @@ func setPassword(ctx context.Context, tx pgx.Tx, h *Handler, masterCreds RDSSecr
 	if !exists {
 		quotedIdent := pgx.Identifier{username}.Sanitize()
 		ddl := fmt.Sprintf(
-			"CREATE ROLE %s WITH LOGIN NOSUPERUSER CREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '%s'",
+			"CREATE ROLE %s WITH %s PASSWORD '%s'",
 			quotedIdent,
+			ROLE_PERMISSIONS,
 			newPassword,
 		)
 

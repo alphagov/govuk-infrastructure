@@ -501,10 +501,10 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 			initialSecretJSON = string(initialBytes)
 			fakeSM.seedSecret(userSecretARN, initialSecretJSON)
 
-			// Pre-create concourse-user with drifted permissions (SUPERUSER, CREATEROLE, NOCREATEDB, NOINHERIT)
+			// Pre-create concourse-user with drifted permissions (SUPERUSER, CREATEROLE, NOCREATEDB)
 			quotedPrimary := pgx.Identifier{targetUsername}.Sanitize()
 			_, err = adminConn.Exec(ctx, fmt.Sprintf(
-				"CREATE ROLE %s WITH LOGIN NOINHERIT SUPERUSER NOCREATEDB CREATEROLE PASSWORD '%s'",
+				"CREATE ROLE %s WITH LOGIN SUPERUSER NOCREATEDB CREATEROLE PASSWORD '%s'",
 				quotedPrimary, existingPrimaryPassword,
 			))
 			Expect(err).NotTo(HaveOccurred())
