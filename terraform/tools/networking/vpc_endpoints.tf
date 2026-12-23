@@ -4,11 +4,19 @@ resource "aws_security_group" "vpc_endpoints" {
   vpc_id      = aws_vpc.vpc.id
 
   ingress {
-    description = "Port 443 from VPC"
+    description = "Port 443 from private subnets"
     from_port   = 443
     to_port     = 443
     protocol    = "tcp"
     cidr_blocks = [for subnet, cidr in local.subnets_config.private : cidr]
+  }
+
+  ingress {
+    description = "Port 443 from Concourse DB subnets"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = [for subnet, cidr in local.subnets_config.conocurse_db : cidr]
   }
 
   egress {
@@ -16,7 +24,7 @@ resource "aws_security_group" "vpc_endpoints" {
     from_port   = 443
     to_port     = 443
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [aws_vpc.vpc.cidr_block]
   }
 }
 
