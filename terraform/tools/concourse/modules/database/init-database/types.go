@@ -16,8 +16,6 @@ type Event struct {
 type Response struct {
 	Username       string `json:"username"`
 	Status         string `json:"status"`
-	CloneUsername  string `json:"cloneUsername"`
-	CloneStatus    string `json:"cloneStatus"`
 	UserSecretSync string `json:"userSecretSync"`
 }
 

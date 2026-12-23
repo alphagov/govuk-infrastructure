@@ -11,20 +11,13 @@ import (
 
 const ROLE_PERMISSIONS = "LOGIN NOSUPERUSER CREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS"
 
-func (h *Handler) reconcileDatabaseUsers(
-	ctx context.Context,
-	conn *pgx.Conn,
-	masterCreds RDSSecret,
-	userSecretARN string,
-	username string,
-	cloneUsername string,
-) (string, string, string, error) {
+func (h *Handler) reconcileDatabaseUsers(ctx context.Context, conn *pgx.Conn, masterCreds RDSSecret, userSecretARN string, username string) (string, string, error) {
 	var err error
 	var pendingVersionID string
 
 	tx, err := conn.Begin(ctx)
 	if err != nil {
-		return "", "", "", fmt.Errorf("failed to start transaction: %w", err)
+		return "", "", fmt.Errorf("failed to start transaction: %w", err)
 	}
 
 	defer tx.Rollback(ctx)
@@ -42,35 +35,30 @@ func (h *Handler) reconcileDatabaseUsers(
 	}()
 
 	// Acquire 64-bit advisory locks in deterministic order to avoid deadlocks across concurrent runs
-	for _, lockKey := range []string{username, cloneUsername} {
+	for _, lockKey := range []string{username} {
 		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", lockKey); err != nil {
-			return "", "", "", fmt.Errorf("failed to acquire advisory lock for %s: %w", lockKey, err)
+			return "", "", fmt.Errorf("failed to acquire advisory lock for %s: %w", lockKey, err)
 		}
 	}
 
 	passwordResult, err := setPassword(ctx, tx, h, masterCreds, username, userSecretARN)
 	if err != nil {
-		return "", "", "", err
+		return "", "", err
 	}
 
 	pendingVersionID = passwordResult.PendingVersionID
 
-	cloneAction, err := handleClone(ctx, tx, cloneUsername)
-	if err != nil {
-		return "", "", "", err
-	}
-
 	// Commit DB transaction first -- releases the above lock
 	if err := tx.Commit(ctx); err != nil {
-		return "", "", "", fmt.Errorf("failed to commit transaction: %w", err)
+		return "", "", fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
 	secretSync, pendingVersionID, err := promoteSecretVersion(ctx, h, passwordResult.PendingVersionID, passwordResult.PrevCurrentVersionID, userSecretARN)
 	if err != nil {
-		return "", "", "", err
+		return "", "", err
 	}
 
-	return passwordResult.PrimaryAction, cloneAction, secretSync, nil
+	return passwordResult.PrimaryAction, secretSync, nil
 }
 
 func roleExists(ctx context.Context, tx pgx.Tx, roleName string) (bool, error) {
@@ -145,24 +133,4 @@ func setPassword(ctx context.Context, tx pgx.Tx, h *Handler, masterCreds RDSSecr
 	}
 
 	return &Password{"permissions_reset", "", ""}, nil
-}
-
-func handleClone(ctx context.Context, tx pgx.Tx, cloneUsername string) (cloneAction string, err error) {
-	// Handle clone user: reset permissions ONLY if it already exists
-	// TODO: create the _clone user here and let the rotation lambda pick it up
-	cloneExists, err := roleExists(ctx, tx, cloneUsername)
-	if err != nil {
-		return "", err
-	}
-
-	cloneAction = "not_found"
-
-	if cloneExists {
-		if err := resetRolePermissions(ctx, tx, cloneUsername); err != nil {
-			return "", err
-		}
-		cloneAction = "permissions_reset"
-	}
-
-	return cloneAction, nil
 }

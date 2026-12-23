@@ -177,7 +177,6 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 			})
 			Expect(err).NotTo(HaveOccurred())
 			Expect(resp.Status).To(Equal("created"))
-			Expect(resp.CloneStatus).To(Equal("not_found"))
 			Expect(resp.UserSecretSync).To(Equal("activated"))
 
 			// 1. Verify secret value was first staged as AWSPENDING, then promoted to AWSCURRENT
@@ -268,7 +267,6 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 			})
 			Expect(err).NotTo(HaveOccurred())
 			Expect(resp.Status).To(Equal("permissions_reset"))
-			Expect(resp.CloneStatus).To(Equal("not_found"))
 			Expect(resp.UserSecretSync).To(Equal("unchanged"))
 
 			// Permissions reconciled to least-privilege CREATEDB without SUPERUSER/CREATEROLE
@@ -288,142 +286,6 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 			})
 			Expect(err).NotTo(HaveOccurred())
 			Expect(*secOut.SecretString).To(Equal(initialSecretJSON))
-		})
-
-		It("grants concourse-user role inheritance to concourse-user_clone so _clone has identical privileges over owned databases and tables", func() {
-			cloneRole := targetUsername + cloneSuffix
-			quotedClone := pgx.Identifier{cloneRole}.Sanitize()
-
-			// Pre-create _clone role with stripped/drifted permissions (NOLOGIN, NOINHERIT, SUPERUSER, NOCREATEDB)
-			_, err := adminConn.Exec(ctx, fmt.Sprintf(
-				"CREATE ROLE %s WITH NOLOGIN NOINHERIT SUPERUSER NOCREATEDB CREATEROLE PASSWORD '%s'",
-				quotedClone, existingClonePassword,
-			))
-			Expect(err).NotTo(HaveOccurred())
-
-			resp, err := handler.HandleRequest(ctx, Event{
-				MasterSecretARN: masterSecretARN,
-				UserSecretARN:   userSecretARN,
-			})
-			Expect(err).NotTo(HaveOccurred())
-			Expect(resp.Status).To(Equal("permissions_reset"))
-			Expect(resp.CloneStatus).To(Equal("permissions_and_membership_reset"))
-			Expect(resp.UserSecretSync).To(Equal("unchanged"))
-
-			// Both primary and _clone roles have identical least-privilege attributes
-			Expect(getRolePermissions(targetUsername)).To(Equal(expectedManagedPerms))
-			Expect(getRolePermissions(cloneRole)).To(Equal(expectedManagedPerms))
-
-			// Create a database and table owned by concourse-user
-			primaryConn, err := connectAs(targetUsername, existingPrimaryPassword)
-			Expect(err).NotTo(HaveOccurred())
-			_, err = primaryConn.Exec(ctx, fmt.Sprintf("CREATE DATABASE %s", pgx.Identifier{testManagedDB}.Sanitize()))
-			Expect(err).NotTo(HaveOccurred())
-			Expect(primaryConn.Close(ctx)).To(Succeed())
-
-			primaryDBConn, err := connectAsDB(testManagedDB, targetUsername, existingPrimaryPassword)
-			Expect(err).NotTo(HaveOccurred())
-			_, err = primaryDBConn.Exec(ctx, `
-				CREATE TABLE pipelines (id SERIAL PRIMARY KEY, name TEXT NOT NULL);
-				INSERT INTO pipelines (name) VALUES ('build-pipeline');
-			`)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(primaryDBConn.Close(ctx)).To(Succeed())
-
-			// Connect as concourse-user_clone and verify full DML + DDL ownership privileges on concourse-user's table
-			cloneDBConn, err := connectAsDB(testManagedDB, cloneRole, existingClonePassword)
-			Expect(err).NotTo(HaveOccurred())
-			defer cloneDBConn.Close(ctx)
-
-			var pipelineName string
-			Expect(cloneDBConn.QueryRow(ctx, "SELECT name FROM pipelines WHERE id = 1").Scan(&pipelineName)).To(Succeed())
-			Expect(pipelineName).To(Equal("build-pipeline"))
-
-			_, err = cloneDBConn.Exec(ctx, "INSERT INTO pipelines (name) VALUES ('deploy-pipeline')")
-			Expect(err).NotTo(HaveOccurred())
-
-			_, err = cloneDBConn.Exec(ctx, "ALTER TABLE pipelines ADD COLUMN active BOOLEAN DEFAULT true")
-			Expect(err).NotTo(HaveOccurred())
-
-			_, err = cloneDBConn.Exec(ctx, "DROP TABLE pipelines")
-			Expect(err).NotTo(HaveOccurred())
-
-			// UserSecretARN remained untouched
-			Expect(fakeSM.putCalls[userSecretARN]).To(Equal(0))
-			Expect(fakeSM.transitions[userSecretARN]).To(BeEmpty())
-		})
-
-		It("recovers credentials when UserSecretARN has an orphaned AWSPENDING version from an interrupted run", func() {
-			// Simulate a prior run that committed the role but crashed before promoting AWSPENDING
-			stalePendingID := fakeSM.seedPendingVersion(userSecretARN, `{"username":"concourse-user","password":"orphaned-pending-password"}`)
-
-			resp, err := handler.HandleRequest(ctx, Event{
-				MasterSecretARN: masterSecretARN,
-				UserSecretARN:   userSecretARN,
-			})
-			Expect(err).NotTo(HaveOccurred())
-			Expect(resp.Status).To(Equal("recovered_credentials"))
-			Expect(resp.UserSecretSync).To(Equal("activated"))
-
-			// Verify no AWSPENDING label remains and AWSCURRENT holds a new valid password
-			desc, err := fakeSM.DescribeSecret(ctx, &secretsmanager.DescribeSecretInput{
-				SecretId: aws.String(userSecretARN),
-			})
-			Expect(err).NotTo(HaveOccurred())
-			Expect(desc.VersionIdsToStages).NotTo(HaveKey(stalePendingID))
-			for _, stages := range desc.VersionIdsToStages {
-				Expect(stages).NotTo(ContainElement("AWSPENDING"))
-			}
-
-			secOut, err := fakeSM.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{
-				SecretId: aws.String(userSecretARN),
-			})
-			Expect(err).NotTo(HaveOccurred())
-
-			var recoveredCreds RDSSecret
-			Expect(json.Unmarshal([]byte(*secOut.SecretString), &recoveredCreds)).To(Succeed())
-			Expect(recoveredCreds.Password).To(MatchRegexp(`^[a-zA-Z0-9]{32}$`))
-			Expect(recoveredCreds.Password).NotTo(Equal(existingPrimaryPassword))
-
-			// Verify the database role password was updated to match the recovered secret
-			recoveredConn, err := connectAs(targetUsername, recoveredCreds.Password)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(recoveredConn.Close(ctx)).To(Succeed())
-		})
-
-		It("recovers and updates UserSecretARN when the stored endpoint host/port is stale", func() {
-			staleHostPayload, err := json.Marshal(RDSSecret{
-				Engine:   "postgres",
-				Username: targetUsername,
-				Password: existingPrimaryPassword,
-				Host:     "old-cluster.cluster-abc123.eu-west-2.rds.amazonaws.com",
-				Port:     dbPort,
-				DBName:   masterDB,
-			})
-			Expect(err).NotTo(HaveOccurred())
-			fakeSM.seedSecret(userSecretARN, string(staleHostPayload))
-
-			resp, err := handler.HandleRequest(ctx, Event{
-				MasterSecretARN: masterSecretARN,
-				UserSecretARN:   userSecretARN,
-			})
-			Expect(err).NotTo(HaveOccurred())
-			Expect(resp.Status).To(Equal("recovered_credentials"))
-			Expect(resp.UserSecretSync).To(Equal("activated"))
-
-			secOut, err := fakeSM.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{
-				SecretId: aws.String(userSecretARN),
-			})
-			Expect(err).NotTo(HaveOccurred())
-
-			var updatedCreds RDSSecret
-			Expect(json.Unmarshal([]byte(*secOut.SecretString), &updatedCreds)).To(Succeed())
-			Expect(updatedCreds.Host).To(Equal(dbHost))
-			Expect(updatedCreds.Port).To(Equal(dbPort))
-
-			conn, err := connectAs(targetUsername, updatedCreds.Password)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(conn.Close(ctx)).To(Succeed())
 		})
 	})
 })

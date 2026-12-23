@@ -35,15 +35,7 @@ func (h *Handler) HandleRequest(ctx context.Context, event Event) (*Response, er
 	defer conn.Close(ctx)
 
 	// 3. Reconcile users and manage staged secret lifecycle
-	cloneUsername := targetUsername + cloneSuffix
-	status, cloneStatus, secretSync, err := h.reconcileDatabaseUsers(
-		ctx,
-		conn,
-		*masterCreds,
-		event.UserSecretARN,
-		targetUsername,
-		cloneUsername,
-	)
+	status, secretSync, err := h.reconcileDatabaseUsers(ctx, conn, *masterCreds, event.UserSecretARN, targetUsername)
 	if err != nil {
 		return nil, fmt.Errorf("failed to reconcile database users: %w", err)
 	}
@@ -51,8 +43,6 @@ func (h *Handler) HandleRequest(ctx context.Context, event Event) (*Response, er
 	return &Response{
 		Username:       targetUsername,
 		Status:         status,
-		CloneUsername:  cloneUsername,
-		CloneStatus:    cloneStatus,
 		UserSecretSync: secretSync,
 	}, nil
 }
