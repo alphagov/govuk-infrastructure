@@ -47,6 +47,20 @@ resource "aws_lambda_function" "init_db_user" {
 
 }
 
+resource "aws_lambda_invocation" "invoke_init_db_user" {
+  function_name = aws_lambda_function.init_db_user.function_name
+  input = jsonencode({
+    MasterSecretARN = aws_rds_cluster.cluster.master_user_secret[0].secret_arn
+    UserSecretARN   = aws_secretsmanager_secret.db_user.arn
+  })
+
+  # we want the lambda to be invoked every time,
+  # so we pick a trigger that will be different every time.
+  triggers = {
+    timestamp = timestamp()
+  }
+}
+
 resource "aws_lambda_function" "rotate_db_user" {
   function_name = "${var.environment_name}-rotate-db-user-secret"
   description   = "Rotates the credentials of the Concourse DB user in the ${var.environment_name} environment"
