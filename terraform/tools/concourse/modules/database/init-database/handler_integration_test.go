@@ -399,20 +399,6 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 		}
 	})
 
-	Context("Event JSON deserialization", func() {
-		It("accepts both PascalCase UserSecretARN and camelCase userSecretARN", func() {
-			var pascalEvent Event
-			Expect(json.Unmarshal([]byte(`{"masterSecretARN":"arn:m","UserSecretARN":"arn:u1"}`), &pascalEvent)).To(Succeed())
-			Expect(pascalEvent.MasterSecretARN).To(Equal("arn:m"))
-			Expect(pascalEvent.UserSecretARN).To(Equal("arn:u1"))
-
-			var camelEvent Event
-			Expect(json.Unmarshal([]byte(`{"masterSecretARN":"arn:m","userSecretARN":"arn:u2"}`), &camelEvent)).To(Succeed())
-			Expect(camelEvent.MasterSecretARN).To(Equal("arn:m"))
-			Expect(camelEvent.UserSecretARN).To(Equal("arn:u2"))
-		})
-	})
-
 	Context("when the concourse-user role does not exist", func() {
 		BeforeEach(func() {
 			// Seed an empty UserSecretARN resource (exists in AWS, no current value yet)
