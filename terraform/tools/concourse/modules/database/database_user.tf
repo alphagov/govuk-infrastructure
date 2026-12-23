@@ -1,3 +1,7 @@
+locals {
+  init_db_lambda_fn_name        = "${var.environment_name}-init-db-user"
+  rotate_db_user_lambda_fn_name = "${var.environment_name}-rotate-db-user-secret"
+}
 resource "aws_secretsmanager_secret" "db_user" {
   name        = "${var.environment_name}/concourse-db/user-credentials"
   description = "Database credentials for the Concourse database user, including hostname and port"
@@ -15,7 +19,7 @@ resource "aws_secretsmanager_secret_rotation" "db_user_rotation" {
 }
 
 resource "aws_lambda_function" "init_db_user" {
-  function_name = "${var.environment_name}-init-db-user"
+  function_name = local.init_db_lambda_fn_name
   description   = "Creates / synchronises the Concourse DB user in the ${var.environment_name} environment"
 
   role = aws_iam_role.db_user_lambdas.arn
@@ -42,7 +46,12 @@ resource "aws_lambda_function" "init_db_user" {
 
   depends_on = [
     aws_rds_cluster.cluster,
-    aws_secretsmanager_secret.db_user
+    aws_secretsmanager_secret.db_user,
+
+    # without this explicit dependency, the Lambda function is
+    # created and run before the IAM policy is attached
+    aws_iam_role.db_user_lambdas,
+    aws_iam_role_policy.db_user_actions
   ]
 
 }
@@ -59,10 +68,17 @@ resource "aws_lambda_invocation" "invoke_init_db_user" {
   triggers = {
     timestamp = timestamp()
   }
+
+  depends_on = [
+    # without this explicit dependency, the Lambda function is
+    # created and run before the IAM policy is attached
+    aws_iam_role.db_user_lambdas,
+    aws_iam_role_policy.db_user_actions
+  ]
 }
 
 resource "aws_lambda_function" "rotate_db_user" {
-  function_name = "${var.environment_name}-rotate-db-user-secret"
+  function_name = local.rotate_db_user_lambda_fn_name
   description   = "Rotates the credentials of the Concourse DB user in the ${var.environment_name} environment"
 
   role = aws_iam_role.db_user_lambdas.arn
@@ -81,7 +97,12 @@ resource "aws_lambda_function" "rotate_db_user" {
 
   depends_on = [
     aws_rds_cluster.cluster,
-    aws_secretsmanager_secret.db_user
+    aws_secretsmanager_secret.db_user,
+
+    # without this explicit dependency, the Lambda function is
+    # created and run before the IAM policy is attached
+    aws_iam_role.db_user_lambdas,
+    aws_iam_role_policy.db_user_actions
   ]
 }
 
@@ -159,8 +180,8 @@ data "aws_iam_policy_document" "db_user_actions" {
       "logs:PutLogEvents",
     ]
     resources = [
-      "arn:aws:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${aws_lambda_function.rotate_db_user.function_name}:*",
-      "arn:aws:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${aws_lambda_function.init_db_user.function_name}:*"
+      "arn:aws:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${local.rotate_db_user_lambda_fn_name}:*",
+      "arn:aws:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/lambda/${local.init_db_lambda_fn_name}:*"
     ]
   }
 
