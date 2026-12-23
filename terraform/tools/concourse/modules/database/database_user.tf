@@ -45,7 +45,7 @@ resource "aws_lambda_function" "init_db_user" {
   }
 
   depends_on = [
-    aws_rds_cluster.cluster,
+    aws_rds_cluster_instance.instance,
     aws_secretsmanager_secret.db_user,
 
     # without this explicit dependency, the Lambda function is
@@ -96,7 +96,7 @@ resource "aws_lambda_function" "rotate_db_user" {
   timeout = 30
 
   depends_on = [
-    aws_rds_cluster.cluster,
+    aws_rds_cluster_instance.instance,
     aws_secretsmanager_secret.db_user,
 
     # without this explicit dependency, the Lambda function is
