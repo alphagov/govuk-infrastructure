@@ -23,6 +23,9 @@ resource "aws_rds_cluster" "cluster" {
   auto_minor_version_upgrade  = true
   apply_immediately           = false
 
+  skip_final_snapshot       = false
+  final_snapshot_identifier = "${var.environment_name}-concourse-final-snapshot"
+
   database_insights_mode                = "standard"
   performance_insights_enabled          = true
   performance_insights_retention_period = 31
