@@ -169,6 +169,12 @@ data "aws_iam_policy_document" "db_user_actions" {
       "ec2:DetachNetworkInterface",
     ]
     resources = ["*"]
+
+    condition {
+      test     = "ForAllValues:StringEquals"
+      values = ["lambda.amazonaws.com"]
+      variable = "aws:CalledVia"
+    }
   }
 
   statement {
