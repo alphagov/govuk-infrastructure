@@ -28,6 +28,7 @@ func (h *Handler) HandleRequest(ctx context.Context, event Event) (*Response, er
 	}
 
 	// 2. Connect to PostgreSQL
+	fmt.Printf("connecting to DB at %s\n", connURL.Hostname())
 	conn, err := pgx.Connect(ctx, connURL.String())
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to postgres: %w", err)

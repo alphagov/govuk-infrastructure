@@ -34,6 +34,7 @@ func fetchMasterCredsFromSM(ctx context.Context, event Event, h *Handler) (*url.
 		return nil, nil, fmt.Errorf("UserSecretARN is required")
 	}
 
+	fmt.Printf("fetching master credentials from secrets manager: %s\n", event.MasterSecretARN)
 	secretOut, err := h.smClient.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{
 		SecretId: aws.String(event.MasterSecretARN),
 	})

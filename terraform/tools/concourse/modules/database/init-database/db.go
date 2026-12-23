@@ -26,6 +26,7 @@ func (h *Handler) reconcileDatabaseUsers(ctx context.Context, conn *pgx.Conn, ma
 	// Uses context.WithoutCancel so cleanup still completes if the request context timed out.
 	defer func() {
 		if err != nil && pendingVersionID != "" {
+			fmt.Println("rolling back secret version because database transaction failed")
 			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 			defer cancel()
 			if cleanupErr := h.removePendingSecretVersion(cleanupCtx, userSecretARN, pendingVersionID); cleanupErr != nil {
@@ -35,10 +36,9 @@ func (h *Handler) reconcileDatabaseUsers(ctx context.Context, conn *pgx.Conn, ma
 	}()
 
 	// Acquire 64-bit advisory locks in deterministic order to avoid deadlocks across concurrent runs
-	for _, lockKey := range []string{username} {
-		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", lockKey); err != nil {
-			return "", "", fmt.Errorf("failed to acquire advisory lock for %s: %w", lockKey, err)
-		}
+	fmt.Println("acquiring lock in database")
+	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", username); err != nil {
+		return "", "", fmt.Errorf("failed to acquire advisory lock for %s: %w", username, err)
 	}
 
 	passwordResult, err := setPassword(ctx, tx, h, masterCreds, username, userSecretARN)
@@ -101,12 +101,14 @@ func setPassword(ctx context.Context, tx pgx.Tx, h *Handler, masterCreds RDSSecr
 		return nil, fmt.Errorf("failed to generate random password: %w", err)
 	}
 
+	fmt.Printf("checking for existence of role %s\n", username)
 	exists, err := roleExists(ctx, tx, username)
 	if err != nil {
 		return nil, err
 	}
 
 	if !exists {
+		fmt.Printf("role %s did not exist; creating role with random password\n", username)
 		quotedIdent := pgx.Identifier{username}.Sanitize()
 		ddl := fmt.Sprintf(
 			"CREATE ROLE %s WITH %s PASSWORD '%s'",
@@ -128,6 +130,7 @@ func setPassword(ctx context.Context, tx pgx.Tx, h *Handler, masterCreds RDSSecr
 		return &Password{"created", pendingVersionID, prevCurrentVersionID}, nil
 	}
 
+	fmt.Printf("role %s already exists; idempotently setting permissions %s\n", username, newPassword)
 	if err := resetRolePermissions(ctx, tx, username); err != nil {
 		return nil, err
 	}
