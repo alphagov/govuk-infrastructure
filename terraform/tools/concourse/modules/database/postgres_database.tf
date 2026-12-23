@@ -5,7 +5,6 @@ resource "aws_rds_cluster" "cluster" {
   engine                   = "aurora-postgresql"
   engine_version           = "18.6"
   engine_mode              = "provisioned"
-  cluster_scalability_type = "standard"
   deletion_protection      = true
 
   manage_master_user_password = true
