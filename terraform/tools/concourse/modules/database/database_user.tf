@@ -24,8 +24,8 @@ resource "aws_lambda_function" "init_db_user" {
 
   role = aws_iam_role.db_user_lambdas.arn
 
-  filename         = data.archive_file.go_lambda_zip.output_path
-  source_code_hash = data.archive_file.go_lambda_zip.output_base64sha256
+  filename         = data.archive_file.init_db_lambda_zip.output_path
+  source_code_hash = data.archive_file.init_db_lambda_zip.output_base64sha256
   package_type     = "Zip"
   handler          = "bootstrap"
   runtime          = "provided.al2023"
@@ -256,7 +256,7 @@ data "archive_file" "rotate_db_user_script" {
   output_path = "${path.module}/files/fn_rotate_user_secret.zip"
 }
 
-data "archive_file" "go_lambda_zip" {
+data "archive_file" "init_db_lambda_zip" {
   type        = "zip"
   source_file = "${path.module}/init-database/dist/bootstrap"
   output_path = "${path.module}/init-database/dist/function.zip"
