@@ -50,11 +50,15 @@ func fetchMasterCredsFromSM(ctx context.Context, event Event, h *Handler) (*url.
 		return nil, nil, fmt.Errorf("failed to unmarshal secret JSON: %w", err)
 	}
 
+	if masterCreds.Host == "" {
+		masterCreds.Host = event.DatabaseHost
+	}
+
 	if masterCreds.Engine == "" {
 		masterCreds.Engine = "postgres"
 	}
 	if masterCreds.Port == 0 {
-		masterCreds.Port = 5432
+		masterCreds.Port = event.DatabasePort
 	}
 	if masterCreds.DBName == "" {
 		masterCreds.DBName = "postgres"

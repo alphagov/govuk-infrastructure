@@ -146,14 +146,15 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 		}
 
 		// Seed fake Secrets Manager with master credentials
+		// The master credentials secret from RDS contains only the username and password
 		fakeSM = newFakeSecretsManager()
 		masterPayload, err := json.Marshal(RDSSecret{
-			Engine:   "postgres",
+			Engine:   "",
 			Username: masterUser,
 			Password: masterPassword,
-			Host:     dbHost,
-			Port:     dbPort,
-			DBName:   masterDB,
+			Host:     "",
+			Port:     0,
+			DBName:   "",
 		})
 		Expect(err).NotTo(HaveOccurred())
 		fakeSM.seedSecret(masterSecretARN, string(masterPayload))
@@ -174,6 +175,8 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 			resp, err := handler.HandleRequest(ctx, Event{
 				MasterSecretARN: masterSecretARN,
 				UserSecretARN:   userSecretARN,
+				DatabaseHost:    dbHost,
+				DatabasePort:    dbPort,
 			})
 			Expect(err).NotTo(HaveOccurred())
 			Expect(resp.Status).To(Equal("created"))
@@ -232,7 +235,6 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 	Context("when the concourse-user role already exists", func() {
 		const (
 			existingPrimaryPassword = "existing-primary-password-keep-me"
-			existingClonePassword   = "existing-clone-password-keep-me"
 		)
 
 		var initialSecretJSON string
@@ -264,6 +266,8 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 			resp, err := handler.HandleRequest(ctx, Event{
 				MasterSecretARN: masterSecretARN,
 				UserSecretARN:   userSecretARN,
+				DatabaseHost:    dbHost,
+				DatabasePort:    dbPort,
 			})
 			Expect(err).NotTo(HaveOccurred())
 			Expect(resp.Status).To(Equal("permissions_reset"))

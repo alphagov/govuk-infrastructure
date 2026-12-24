@@ -8,8 +8,10 @@ import (
 
 // Event matches the incoming Lambda JSON payload.
 type Event struct {
-	MasterSecretARN string `json:"masterSecretARN"`
+	MasterSecretARN string `json:"MasterSecretARN"`
 	UserSecretARN   string `json:"UserSecretARN"`
+	DatabaseHost    string `json:"DatabaseHost"`
+	DatabasePort    int    `json:"DatabasePort"`
 }
 
 // Response provides status feedback for both roles and the user secret.

@@ -61,6 +61,8 @@ resource "aws_lambda_invocation" "invoke_init_db_user" {
   input = jsonencode({
     MasterSecretARN = aws_rds_cluster.cluster.master_user_secret[0].secret_arn
     UserSecretARN   = aws_secretsmanager_secret.db_user.arn
+    DatabaseHost    = aws_rds_cluster.cluster.endpoint
+    DatabasePort    = aws_rds_cluster.cluster.port
   })
 
   # we want the lambda to be invoked every time,
@@ -117,11 +119,11 @@ data "aws_iam_policy_document" "rotate_db_user_fn_policy" {
     effect = "Allow"
 
     principals {
-      type = "Service"
+      type        = "Service"
       identifiers = ["secretsmanager.amazonaws.com"]
     }
 
-    actions = ["lambda:InvokeFunction"]
+    actions   = ["lambda:InvokeFunction"]
     resources = [aws_lambda_function.rotate_db_user.arn]
   }
 }
@@ -192,7 +194,7 @@ data "aws_iam_policy_document" "db_user_actions" {
 
     condition {
       test     = "ForAllValues:StringEquals"
-      values = ["lambda.amazonaws.com"]
+      values   = ["lambda.amazonaws.com"]
       variable = "aws:CalledVia"
     }
   }
