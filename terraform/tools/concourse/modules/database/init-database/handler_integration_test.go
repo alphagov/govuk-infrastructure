@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net"
 	"net/url"
 	"strconv"
@@ -96,7 +97,6 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 
 	BeforeAll(func() {
 		ctx = context.Background()
-
 		var err error
 		pgContainer, err = postgres.Run(
 			ctx,
@@ -196,6 +196,7 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 			Expect(transitions[1].Action).To(Equal("UPDATE_STAGE"))
 			Expect(transitions[1].Stage).To(Equal("AWSCURRENT"))
 			Expect(transitions[1].VersionID).To(Equal(stagedVersionID))
+			Expect(transitions[1].RemovedFromVersion).To(BeEmpty())
 
 			// Step 3: UpdateSecretVersionStage strips AWSPENDING, leaving only AWSCURRENT
 			Expect(transitions[2].Action).To(Equal("UPDATE_STAGE"))
@@ -229,6 +230,59 @@ var _ = Describe("Lambda Handler PostgreSQL Provisioning", Ordered, func() {
 
 			_, err = userConn.Exec(ctx, "CREATE ROLE unauthorized_role")
 			Expect(err).To(HaveOccurred())
+		})
+
+		Context("and a existing secret version is current", func() {
+			var existingVersionId string
+			BeforeEach(func() {
+				existingSecretVersion, err := json.Marshal(RDSSecret{
+					Engine:   "postgres",
+					Username: "concourse-user",
+					Password: masterPassword,
+					Host:     dbHost,
+					Port:     dbPort,
+					DBName:   "postgres",
+				})
+				Expect(err).NotTo(HaveOccurred())
+				existingVersionId = fakeSM.seedSecret(userSecretARN, string(existingSecretVersion))
+			})
+
+			It("creates a new secret version and moves the current label to that", func() {
+				resp, err := handler.HandleRequest(ctx, Event{
+					MasterSecretARN: masterSecretARN,
+					UserSecretARN:   userSecretARN,
+					DatabaseHost:    dbHost,
+					DatabasePort:    dbPort,
+				})
+				Expect(err).NotTo(HaveOccurred())
+				Expect(resp.Status).To(Equal("created"))
+				Expect(resp.UserSecretSync).To(Equal("activated"))
+
+				secretVersions := maps.Keys(fakeSM.secrets[userSecretARN].versions)
+				newSecretVersionId := ""
+				for vId := range secretVersions {
+					if vId != existingVersionId {
+						newSecretVersionId = vId
+						break
+					}
+				}
+
+				transitions := fakeSM.transitions[userSecretARN]
+				Expect(transitions).To(HaveLen(3))
+
+				Expect(transitions[0].Action).To(Equal("PUT"))
+				Expect(transitions[0].Stage).To(Equal("AWSPENDING"))
+				Expect(transitions[1].VersionID).To(Equal(newSecretVersionId))
+
+				Expect(transitions[1].Action).To(Equal("UPDATE_STAGE"))
+				Expect(transitions[1].Stage).To(Equal("AWSCURRENT"))
+				Expect(transitions[1].VersionID).To(Equal(newSecretVersionId))
+				Expect(transitions[1].RemovedFromVersion).To(ContainSubstring(existingVersionId))
+
+				Expect(transitions[2].Action).To(Equal("UPDATE_STAGE"))
+				Expect(transitions[2].Stage).To(Equal("AWSPENDING"))
+				Expect(transitions[2].RemovedFromVersion).To(ContainSubstring(newSecretVersionId))
+			})
 		})
 	})
 

@@ -57,9 +57,10 @@ func (h *Handler) stagePendingSecret(ctx context.Context, secretARN string, cred
 // promotePendingSecret moves AWSCURRENT to the new version and removes AWSPENDING.
 func (h *Handler) promotePendingSecret(ctx context.Context, secretARN, newVersionID, prevCurrentVersionID string) error {
 	updateCurrentInput := &secretsmanager.UpdateSecretVersionStageInput{
-		SecretId:        aws.String(secretARN),
-		VersionStage:    aws.String(stageCurrent),
-		MoveToVersionId: aws.String(newVersionID),
+		SecretId:            aws.String(secretARN),
+		VersionStage:        aws.String(stageCurrent),
+		MoveToVersionId:     aws.String(newVersionID),
+		RemoveFromVersionId: aws.String(prevCurrentVersionID),
 	}
 	if prevCurrentVersionID != "" && prevCurrentVersionID != newVersionID {
 		updateCurrentInput.RemoveFromVersionId = aws.String(prevCurrentVersionID)
@@ -86,20 +87,4 @@ func (h *Handler) removePendingSecretVersion(ctx context.Context, secretARN, ver
 		RemoveFromVersionId: aws.String(versionID),
 	})
 	return err
-}
-
-func promoteSecretVersion(ctx context.Context, h *Handler, pendingVersionID, prevCurrentVersionID, userSecretARN string) (string, string, error) {
-	// Once committed, promote AWSPENDING -> AWSCURRENT
-	if pendingVersionID != "" {
-		// Clear pendingVersionID before promotion so the rollback defer doesn't strip AWSPENDING
-		// if promotion partially succeeded or failed after DB commit.
-		versionToPromote := pendingVersionID
-
-		if err := h.promotePendingSecret(ctx, userSecretARN, versionToPromote, prevCurrentVersionID); err != nil {
-			return "", "", fmt.Errorf("db transaction committed, but failed to activate pending secret version %s: %w", versionToPromote, err)
-		}
-		return "activated", "", nil
-	}
-
-	return "unchanged", pendingVersionID, nil
 }

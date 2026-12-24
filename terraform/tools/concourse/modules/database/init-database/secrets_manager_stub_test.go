@@ -39,7 +39,7 @@ func newFakeSecretsManager() *fakeSecretsManager {
 	}
 }
 
-func (f *fakeSecretsManager) seedSecret(arn, value string) {
+func (f *fakeSecretsManager) seedSecret(arn, value string) string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -47,14 +47,16 @@ func (f *fakeSecretsManager) seedSecret(arn, value string) {
 		versions: make(map[string]string),
 		stages:   make(map[string][]string),
 	}
+	vID := uuid.NewString()
 	if value != "" {
-		vID := uuid.NewString()
 		s.versions[vID] = value
 		s.stages[vID] = []string{stageCurrent}
 	}
 	f.secrets[arn] = s
 	f.transitions[arn] = nil
 	f.putCalls[arn] = 0
+
+	return vID
 }
 
 func (f *fakeSecretsManager) seedPendingVersion(arn, value string) string {

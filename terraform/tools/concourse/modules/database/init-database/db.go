@@ -2,9 +2,7 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -12,9 +10,6 @@ import (
 const ROLE_PERMISSIONS = "LOGIN NOSUPERUSER CREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS"
 
 func (h *Handler) reconcileDatabaseUsers(ctx context.Context, conn *pgx.Conn, masterCreds RDSSecret, userSecretARN string, username string) (string, string, error) {
-	var err error
-	var pendingVersionID string
-
 	tx, err := conn.Begin(ctx)
 	if err != nil {
 		return "", "", fmt.Errorf("failed to start transaction: %w", err)
@@ -22,43 +17,87 @@ func (h *Handler) reconcileDatabaseUsers(ctx context.Context, conn *pgx.Conn, ma
 
 	defer tx.Rollback(ctx)
 
-	// If the transaction fails after staging AWSPENDING, clean up the pending secret version.
-	// Uses context.WithoutCancel so cleanup still completes if the request context timed out.
-	defer func() {
-		if err != nil && pendingVersionID != "" {
-			fmt.Println("rolling back secret version because database transaction failed")
-			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-			defer cancel()
-			if cleanupErr := h.removePendingSecretVersion(cleanupCtx, userSecretARN, pendingVersionID); cleanupErr != nil {
-				err = errors.Join(err, fmt.Errorf("failed to clean up pending secret version %s: %w", pendingVersionID, cleanupErr))
-			}
-		}
-	}()
-
 	// Acquire 64-bit advisory locks in deterministic order to avoid deadlocks across concurrent runs
+	// It will be released when the transaction ends
 	fmt.Println("acquiring lock in database")
 	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", username); err != nil {
 		return "", "", fmt.Errorf("failed to acquire advisory lock for %s: %w", username, err)
 	}
 
-	passwordResult, err := setPassword(ctx, tx, h, masterCreds, username, userSecretARN)
+	fmt.Printf("checking for existence of role %s\n", username)
+	roleExists, err := roleExists(ctx, tx, username)
 	if err != nil {
-		return "", "", err
+		return "", "", fmt.Errorf("failed checking for the existence of the role: %w", err)
 	}
 
-	pendingVersionID = passwordResult.PendingVersionID
+	if roleExists {
+		fmt.Printf("role %s already exists; idempotently setting permissions %s\n", username, ROLE_PERMISSIONS)
+		if err := resetRolePermissions(ctx, tx, username); err != nil {
+			return "", "", err
+		}
 
-	// Commit DB transaction first -- releases the above lock
-	if err := tx.Commit(ctx); err != nil {
-		return "", "", fmt.Errorf("failed to commit transaction: %w", err)
+		err = tx.Commit(ctx)
+		if err != nil {
+			return "db_transaction_failed", "unchanged", fmt.Errorf("failed to commit role changes: %w", err)
+		}
+
+		return "permissions_reset", "unchanged", nil
+	} else {
+		newPassword, err := generateAlphanumericPassword(passwordLength)
+		if err != nil {
+			return "", "", fmt.Errorf("failed to generate random password: %w", err)
+		}
+
+		fmt.Printf("staging pending secret version for %s\n", userSecretARN)
+		newPendingSecretVersion, currentActiveSecretVersion, err := h.stagePendingSecret(ctx, userSecretARN, buildUserSecret(username, newPassword, masterCreds))
+		if err != nil {
+			return "", "", fmt.Errorf("failed to stage pending secret version: %w", err)
+		}
+
+		fmt.Printf("role %s did not exist; creating role with random password\n", username)
+		quotedIdent := pgx.Identifier{username}.Sanitize()
+		ddl := fmt.Sprintf(
+			"CREATE ROLE %s WITH %s PASSWORD '%s'",
+			quotedIdent,
+			ROLE_PERMISSIONS,
+			newPassword,
+		)
+
+		if _, err := tx.Exec(ctx, ddl); err != nil {
+			return "", "", fmt.Errorf("failed to create role %s: %w", username, err)
+		}
+
+		err = tx.Commit(ctx)
+		if err != nil {
+			fmt.Printf("removing pending stage from secret version %s for %s\n", newPendingSecretVersion, userSecretARN)
+			err = h.removePendingSecretVersion(ctx, userSecretARN, newPendingSecretVersion)
+			if err != nil {
+				return "", "", fmt.Errorf("failed to remove pending secret version %s for %s: %w", newPendingSecretVersion, userSecretARN, err)
+			}
+
+			return "db_transaction_failed", "unchanged", fmt.Errorf("failed to commit role changes: %w", err)
+		}
+
+		fmt.Printf("promoting pending secret version %s for %s", newPendingSecretVersion, userSecretARN)
+		// same version means its just one version
+		if newPendingSecretVersion == currentActiveSecretVersion {
+			fmt.Println("only one secret version exists; removing pending label from it")
+			err = h.removePendingSecretVersion(ctx, userSecretARN, newPendingSecretVersion)
+			if err != nil {
+				return "", "", fmt.Errorf("failed to remove pending secret version %s for %s: %w", newPendingSecretVersion, userSecretARN, err)
+			}
+
+			return "created", "activated", nil
+		} else {
+			fmt.Printf("promoting secret version %s for %s to active secret\n", newPendingSecretVersion, userSecretARN)
+			err = h.promotePendingSecret(ctx, userSecretARN, newPendingSecretVersion, currentActiveSecretVersion)
+			if err != nil {
+				return "", "", fmt.Errorf("failed to promote secret version %s for %s: %w", newPendingSecretVersion, userSecretARN, err)
+			}
+
+			return "created", "activated", nil
+		}
 	}
-
-	secretSync, pendingVersionID, err := promoteSecretVersion(ctx, h, passwordResult.PendingVersionID, passwordResult.PrevCurrentVersionID, userSecretARN)
-	if err != nil {
-		return "", "", err
-	}
-
-	return passwordResult.PrimaryAction, secretSync, nil
 }
 
 func roleExists(ctx context.Context, tx pgx.Tx, roleName string) (bool, error) {
@@ -93,47 +132,4 @@ func buildUserSecret(username, password string, masterCreds RDSSecret) RDSSecret
 		DBName:               masterCreds.DBName,
 		DBInstanceIdentifier: masterCreds.DBInstanceIdentifier,
 	}
-}
-
-func setPassword(ctx context.Context, tx pgx.Tx, h *Handler, masterCreds RDSSecret, username, userSecretARN string) (*Password, error) {
-	newPassword, err := generateAlphanumericPassword(passwordLength)
-	if err != nil {
-		return nil, fmt.Errorf("failed to generate random password: %w", err)
-	}
-
-	fmt.Printf("checking for existence of role %s\n", username)
-	exists, err := roleExists(ctx, tx, username)
-	if err != nil {
-		return nil, err
-	}
-
-	if !exists {
-		fmt.Printf("role %s did not exist; creating role with random password\n", username)
-		quotedIdent := pgx.Identifier{username}.Sanitize()
-		ddl := fmt.Sprintf(
-			"CREATE ROLE %s WITH %s PASSWORD '%s'",
-			quotedIdent,
-			ROLE_PERMISSIONS,
-			newPassword,
-		)
-
-		if _, err := tx.Exec(ctx, ddl); err != nil {
-			return nil, fmt.Errorf("failed to create role %s: %w", username, err)
-		}
-
-		// Stage secret as AWSPENDING while the DB transaction remains open
-		pendingVersionID, prevCurrentVersionID, err := h.stagePendingSecret(ctx, userSecretARN, buildUserSecret(username, newPassword, masterCreds))
-		if err != nil {
-			return nil, err
-		}
-
-		return &Password{"created", pendingVersionID, prevCurrentVersionID}, nil
-	}
-
-	fmt.Printf("role %s already exists; idempotently setting permissions %s\n", username, newPassword)
-	if err := resetRolePermissions(ctx, tx, username); err != nil {
-		return nil, err
-	}
-
-	return &Password{"permissions_reset", "", ""}, nil
 }
