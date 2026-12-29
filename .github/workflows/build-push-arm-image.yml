@@ -175,7 +175,7 @@ jobs:
           load: true
           platforms: ${{ env.IMAGE_PLATFORM }}
           tags: ${{ steps.meta.outputs.tags }}
-          cache-from: type=gha,scope=${{ inputs.imageName }}-arm64
+          cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache
 
       - name: Scan for secrets with TruffleHog
         run: |
@@ -202,8 +202,11 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           annotations: ${{ steps.meta.outputs.annotations }}
-          cache-from: type=gha,scope=${{ inputs.imageName }}-arm64
-          cache-to: type=gha,mode=max,scope=${{ inputs.imageName }}-arm64
+          cache-from: type=registry,ref=${{ env.IMAGE_NAME }}:buildcache
+          # GitHub Actions caches are scoped to the ref that wrote them, so a cache
+          # written by a release (tag) build can't be read by pull request builds.
+          # A registry cache can be read by any ref, so write one from non-PR builds.
+          cache-to: ${{ github.event_name != 'pull_request' && format('type=registry,mode=max,image-manifest=true,oci-mediatypes=true,ref={0}:buildcache', env.IMAGE_NAME) || '' }}
           provenance: ${{ inputs.generateProvenance }}
           sbom: ${{ inputs.generateSbom }}
 
