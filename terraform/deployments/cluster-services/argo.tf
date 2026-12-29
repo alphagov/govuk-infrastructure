@@ -79,7 +79,7 @@ resource "helm_release" "argo_cd" {
       # Stick to v3.4 until ready for Helm v4
       image = {
         repository = "quay.io/argoproj/argocd"
-        tag        = "v3.4.14"
+        tag        = "v3.4.19"
       }
       logging = {
         format = "json"
