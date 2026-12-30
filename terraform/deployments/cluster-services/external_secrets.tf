@@ -8,6 +8,12 @@
 resource "kubernetes_namespace_v1" "monitoring" {
   metadata {
     name = "monitoring"
+    labels = {
+      "app.kubernetes.io/managed-by"       = "Terraform"
+      "pod-security.kubernetes.io/audit"   = "warn"
+      "pod-security.kubernetes.io/enforce" = "warn"
+      "pod-security.kubernetes.io/warn"    = "warn"
+    }
   }
 }
 
