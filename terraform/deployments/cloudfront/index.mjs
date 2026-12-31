@@ -1,3 +1,7 @@
+// Runs once per cold start, so we can see which Node.js version Lambda is using
+// AWS versions don't obviously match the Node.js versions, so this is useful for debugging
+console.log(`Node.js version: ${process.version} (${process.env.AWS_EXECUTION_ENV})`);
+
 export const handler = async (event, context) => {
     console.log('Event: ', JSON.stringify(event, null, 2));
     console.log('Context: ', JSON.stringify(context, null, 2));

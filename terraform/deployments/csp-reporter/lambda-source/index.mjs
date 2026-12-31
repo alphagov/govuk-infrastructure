@@ -1,5 +1,9 @@
 import { Firehose } from '@aws-sdk/client-firehose'
 
+// Runs once per cold start, so we can see which Node.js version Lambda is using
+// AWS versions don't obviously match the Node.js versions, so this is useful for debugging
+console.log(`Node.js version: ${process.version} (${process.env.AWS_EXECUTION_ENV})`)
+
 // This collection can contain strings or regexs and prevents matches from
 // being logged in firehose. This is list is mostly comprised of browser
 // extension embeds and JS automatically inserted into web pages by apps
