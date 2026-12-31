@@ -10,7 +10,7 @@ resource "helm_release" "cilium" {
 
   repository = "https://helm.cilium.io/"
   chart      = "cilium"
-  version    = "1.20.5"
+  version    = "1.20.6"
   skip_crds  = true
   timeout    = 900
 
