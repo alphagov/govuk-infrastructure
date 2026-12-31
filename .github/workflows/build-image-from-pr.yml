@@ -100,7 +100,7 @@ jobs:
         run: |
           docker run --rm \
             -v "${DOCKER_HOST:7}:/var/run/docker.sock:ro" \
-            ghcr.io/trufflesecurity/trufflehog:3.100.2@sha256:95a65156437eb1a8c5504806f2cea2052a2d0ca08d105a44eae22017fe979332 \
+            ghcr.io/trufflesecurity/trufflehog:3.101.0@sha256:690ced359cf0dbb746e191ec3e418e0624aeb7af919944128137ce5220e0bdbf \
             docker --image=docker://ghcr.io/${{ github.repository_owner }}/govuk/${{ inputs.imageName }}@${{ steps.build-image.outputs.digest }} \
             --results=verified \
             --fail \
