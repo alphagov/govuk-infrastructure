@@ -19,7 +19,7 @@ resource "helm_release" "external_dns" {
   name       = "external-dns"
   repository = "https://kubernetes-sigs.github.io/external-dns"
   chart      = "external-dns"
-  version    = "1.22.0"
+  version    = "1.24.0"
   namespace  = kubernetes_namespace_v1.external_dns.id
 
   values = [yamlencode({
